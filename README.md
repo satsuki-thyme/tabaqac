@@ -1,75 +1,99 @@
-<h1 align="center">Tabaqa</h1>
-<p align="center">
-Extendable and nested settings for VSCode
-</p>
-<br>
-<p align="center">
-<a target="_blank" href="https://www.npmjs.com/package/@kalimahapps/eslint-config">
-  <img src="https://img.shields.io/badge/ESLint%20Config-kalimahapps-blue?style=flat-square"></a>
-<a target="_blank" href="https://marketplace.visualstudio.com/items?itemName=KalimahApps.tabaqa">
-  <img src="https://img.shields.io/visual-studio-marketplace/v/KalimahApps.tabaqa?style=flat-square"></a>
-  <a target="_blank" href="https://marketplace.visualstudio.com/items?itemName=KalimahApps.tabaqa">
-  <img src="https://img.shields.io/visual-studio-marketplace/d/KalimahApps.tabaqa?style=flat-square&logo=visualstudiocode&logoColor=%23fff&label=downloads&labelColor=%232588cf"></a>
-</p>
-<p align="center">
-<a target=_blank href="https://twitter.com/KalimahApps">
-  <img src="https://img.shields.io/twitter/follow/KalimahApps?style=for-the-badge">
-</a>
-</p>
+# tabaqac
 
-<br>
+An independent fork of [kalimahapps/tabaqa](https://github.com/kalimahapps/tabaqa), providing inherited VS Code settings with JSONC input.
 
-> **_NOTE:_**  Please be aware that this extension updates settings.json file. If you have any custom settings, please make sure to backup your settings.json file before installing this extension.
+**Development version 0.1.0.** The requested publisher is `satsuki-thyme`; Marketplace ownership and publishing rights are **unverified**. The development manifest uses `satsuki-thyme.tabaqac`; this is not a claim that the ID is available or that an extension has been published. Real VS Code acceptance is pending; see [MGMT.md](MGMT.md). Do not install into your normal environment yet.
 
-<br>
+## Configuration files
 
-Extend VSCode settings from a parent folder, another file or a url. You can also nest settings by adding a `tabaqa.json` file inside a folder. The extension will look for the file and apply the settings to the current workspace.
+In each directory, look inside `.vscode` and select exactly one existing file:
 
-<br>
+1. `tabaqac.jsonc` (recommended for new configurations)
+2. `tabaqac.json`
+3. `tabaqa.json` (legacy compatibility)
 
-### How does it work?
-The extension looks for a file names `tabaqa.json` inside the top level `.vscode` folder. If the file is found, it will read the file and apply the settings to the current workspace. The extension will inherit the settings from all `tabaqa.json` files up the folder tree until it reaches the root folder (or if `root: true` has been set).
+These names all accept ordinary JSON, `//` comments, `/* block comments */`, and trailing commas in objects and arrays. Trailing commas are explicitly allowed by this project. JSON5 syntax, empty input, and comment-only input are rejected. `{}` is valid and does not remove existing settings.
 
-See this folder structure as an example:
-```
-├── .vscode
-│   └─ tabaqa.json
-├── folder-1
-│   ├─ .vscode
-│   │   └─ tabaqa.json
-│   └─ folder-2
-│       ├─ .vscode
-│       │   └─ tabaqa.json
-│       └─ folder-3
-│           └─ .vscode
-│               └─ tabaqa.json
-```
+Co-located files are not merged. If the selected file is invalid, the entire read fails; a lower-priority file is not used as a fallback. `tabaqa.jsonc` is not discovered automatically.
 
-If `folder-3` is opened in VSCode, the extension will look for `tabaqa.json` in `folder-3` then `folder-2` then `folder-1` (if `root: true` is not set in any of them). Settings will be merged and then applied to the `folder-3` workspace.
-
-<br>
-<br>
-
-### tabaqa.json structure
-> Note: schmea is provided through the extension. You can use `Ctrl + Space` to get suggestions. `settings` property have the same schema as VSCode settings.
-
-The `tabaqa.json` file should be a json object with the following properties (all properties are optional):
-```json
+```jsonc
 {
-  "extends": "path/to/json-file.json",
+  // Stop searching after this directory.
   "root": true,
+  "extends": "../shared-settings.jsonc",
   "settings": {
-	"editor.formatOnSave": true
-	...
-  }
+    "editor.tabSize": 2,
+    "[markdown]": {
+      "editor.wordWrap": "on",
+    },
+  },
 }
 ```
 
-- `extends`:
-You can set it to a path on desk or url that points to a json that contains VSCode extension to extend from. Settings parsed from this fill will be merged with `settings` property.
+The referenced file contains a **raw VS Code settings object**, not another tabaqac wrapper:
 
-- `root`:
-If set to true, the extension will stop looking for parent tabaqa.json files.
+```jsonc
+{
+  "editor.insertSpaces": true,
+  "[markdown]": { "editor.renderWhitespace": "none" },
+}
+```
 
-- `settings`:
-You can set it to an object that contains VSCode settings to apply to the current workspace. Settings added here will have the highest priority. It overrides parent settings or extended settings.
+`root`, `extends`, and `settings` are optional. If present, `root` must be boolean, `extends` a nonempty string, and `settings` an object. Language blocks must also be objects. Unknown wrapper fields are ignored with an output-channel warning; the schema additionally flags them while editing. `$schema` is metadata and is not applied as a setting.
+
+## Inheritance and references
+
+Search starts at the first workspace folder and proceeds upwards. The selected file with `root: true` is included, then stops the search. Priority is:
+
+`child settings > child extends > parent settings > parent extends`
+
+Normal object and array values are replaced as units. Language blocks such as `[javascript]` or `[javascript][typescript]` merge their immediate setting keys. A child's legacy filename still takes precedence over a parent's new filename.
+
+Local `.json` and `.jsonc` references may be relative or absolute; relative paths are resolved from the declaring `.vscode` directory. References to the output settings file, including resolved aliases, are rejected. Referenced wrappers are not recursively expanded.
+
+HTTPS URL pathnames must end in `.json` or `.jsonc`; query strings are supported. Requests have a 15-second total timeout and follow at most five HTTPS redirects. Non-200 responses, network errors, truncated responses and HTTP URLs fail the entire read. Query values and credentials are hidden in diagnostics. URL data is refreshed by `tabaqac: Reload Settings` or an input-file reload; there is no periodic polling.
+
+When settings exist only in parents, tabaqac asks before applying them. A Yes/No decision applies to the same parent dependency graph for this session; a different graph or deletion of a local configuration asks again.
+
+## Applying settings and failure handling
+
+The complete input graph is parsed and validated before any setting is applied. Read failures leave the output and last successful result unchanged. Newly created, changed and deleted candidates and local references trigger a reload, including higher-priority files that did not previously exist. Old asynchronous reads cannot start a newer apply.
+
+Ordinary settings are written through `WorkspaceConfiguration.update`, explicitly targeting Workspace. Existing language blocks use a minimal JSONC text edit through `WorkspaceEdit`, followed by an awaited save; this preserves comments around unrelated language settings. Document dirtiness, version and text are checked before and after the edit. This means `.vscode/settings.json` in a single-folder window, or the saved `.code-workspace` settings in a multi-folder window. Only the first folder supplies the configuration graph. Global settings are not written. Unsaved/unsupported workspaces, dirty output documents, invalid output JSONC, and detectable registration or permission problems block the apply.
+
+Only supplied keys are updated. Existing unrelated language keys are included in the merged block; values from Global are not copied wholesale. Removing an input key, or removing all inputs, does **not** delete previously applied output keys.
+
+Writes are awaited and serialized. If a write fails, completed changes are rolled back in reverse order when their current values still match this operation. Concurrent changes are not overwritten. Incomplete rollback is reported, and automatic retries stop until you review the settings and run the reload command. The VS Code API is not an atomic multi-key transaction.
+
+The output is not regenerated as a complete JSON document. Unit tests check top-level and language-block comments and unrelated keys. Real VS Code saves, formatting and concurrency behavior still require stage 4 acceptance before normal use. An object-valued ordinary setting is intentionally replaced as one value; comments inside that replaced value need separate acceptance checks. Input comments are not copied to the output.
+
+## Migration and coexistence
+
+Existing `tabaqa.json` files can stay in place. There is no bulk rename or automatic conversion. You can introduce `tabaqac.jsonc` alongside the legacy file; the new file wins in that directory.
+
+If `KalimahApps.tabaqa` is visible in the extension host, tabaqac refuses to write even if the original extension is not active yet. Disable the original for that workspace and reload the window if necessary. tabaqac never disables or uninstalls it for you. Detection across other extension hosts, Remote and Web is not a guaranteed global lock; initial acceptance targets local desktop VS Code.
+
+The three discovered filenames are associated with `jsonc` and the bundled `schema.json`. Arbitrary referenced `.jsonc` files use their normal language mode; an arbitrary referenced `.json` can still require manually selecting JSON with Comments. No global `.json` association is changed. An explicit old `$schema` in your file may override or interfere with the bundled schema; remove or change it yourself if you want the new editing support. It is not rewritten automatically.
+
+## Development and tests
+
+```sh
+npm ci
+npm test
+npm run test:failure-signal
+npm run test:integration
+```
+
+`npm test` compiles and runs parser, loader, transport, application, queue, watcher and simulated-host tests. The original five fixture expectations are preserved. The URL fixture is frozen from [kalimahapps/configs at 3e8cc0b61707efd10cf926329bc480cdb58a910d](https://github.com/kalimahapps/configs/blob/3e8cc0b61707efd10cf926329bc480cdb58a910d/.vscode/settings.json), rather than fetched from mutable `main` during tests. Legacy suite sources remain for reference; the active real-host suite is `src/test/suite/extension.test.ts`.
+
+The failure-signal check deliberately runs a mismatching assertion in a separate Mocha process and requires exit code 1. Integration tests create a disposable workspace, user-data directory and extensions directory. They do not install the old four unrelated Marketplace extensions or alter source sample settings. The default VS Code version is 1.90.0. To check another version, set `TABAQAC_TEST_VSCODE` (for example, PowerShell: `$env:TABAQAC_TEST_VSCODE="stable"`). Linux requires a working graphical session or a permitted X server.
+
+`jsonc-parser` 3.3.1 is a fixed production dependency. CommonJS and VS Code `^1.90.0` are retained. `npm run package` is intentionally gated while publisher ownership and acceptance remain unresolved. The workflow only builds/tests; there is no publishing job. Existing-file backups are excluded from TypeScript, test discovery, normal Git additions, and the planned VSIX contents; retain the backups.
+
+## Origin and license
+
+Derived from tabaqa 0.0.12, baseline commit `bbc25d0a0316f1976414fdf87e51a036954bc36c`.
+
+MIT license. The original `LICENSE` and **Copyright (c) 2023 Kalimah Apps** are retained without modification. Upstream names in attribution, dependency names and sample user settings are not mechanically renamed.
+
+Technical references: [VS Code JSON editing](https://code.visualstudio.com/docs/languages/json), [VS Code configuration API](https://code.visualstudio.com/api/references/vscode-api#WorkspaceConfiguration), [Microsoft jsonc-parser](https://github.com/microsoft/node-jsonc-parser).

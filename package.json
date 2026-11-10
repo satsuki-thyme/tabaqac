@@ -1,38 +1,58 @@
 {
-  "publisher": "KalimahApps",
-  "name": "tabaqa",
-  "displayName": "tabaqa",
-  "description": "Extendable and nested settings for VSCode",
-  "version": "0.0.12",
+  "publisher": "satsuki-thyme",
+  "name": "tabaqac",
+  "displayName": "tabaqac",
+  "description": "Extendable and nested VS Code settings with JSONC support",
+  "version": "0.1.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/kalimahapps/tabaqa.git"
+    "url": "https://github.com/satsuki-thyme/tabaqac.git"
   },
   "bugs": {
-    "url": "https://github.com/kalimahapps/tabaqa/issues"
+    "url": "https://github.com/satsuki-thyme/tabaqac/issues"
   },
   "license": "MIT",
   "activationEvents": [
     "onStartupFinished"
   ],
   "contributes": {
+    "languages": [
+      {
+        "id": "jsonc",
+        "filenames": [
+          "tabaqac.jsonc",
+          "tabaqac.json",
+          "tabaqa.json"
+        ]
+      }
+    ],
     "jsonValidation": [
       {
         "fileMatch": [
+          "tabaqac.jsonc",
+          "tabaqac.json",
           "tabaqa.json"
         ],
-        "url": "https://raw.githubusercontent.com/kalimahapps/tabaqa/main/schema.json"
+        "url": "./schema.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "tabaqac.reload",
+        "title": "tabaqac: Reload Settings"
       }
     ]
   },
   "scripts": {
-    "compile": "tsc -p tsconfig.json --listEmittedFiles && tsc-alias -p tsconfig.json",
+    "compile": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "coverage": "c8 --clean npm run test",
-    "package": "vsce package",
+    "package": "node -e \"throw new Error('Packaging deferred: publisher rights and stage 4 acceptance remain unverified. See MGMT.md.')\"",
     "pretest": "npm run compile",
-    "test": "node ./dist/test/run-test.js",
+    "test": "mocha --ui tdd \"dist/test/unit/**/*.test.js\"",
     "vscode:prepublish": "npm run compile",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "test:integration": "npm run compile && node ./dist/test/run-test.js",
+    "test:failure-signal": "node ./dist/test/failure-signal.js"
   },
   "devDependencies": {
     "@istanbuljs/nyc-config-typescript": "^1.0.2",
@@ -73,5 +93,9 @@
   "icon": "logo.png",
   "engines": {
     "vscode": "^1.90.0"
+  },
+  "homepage": "https://github.com/satsuki-thyme/tabaqac#readme",
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
   }
 }

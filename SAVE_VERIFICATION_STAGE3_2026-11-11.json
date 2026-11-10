@@ -1,0 +1,494 @@
+{
+  "date": "2026-11-11",
+  "timezone": "Asia/Tokyo",
+  "project": "/www/studio/tabaqac",
+  "baseline_commit": "bbc25d0a0316f1976414fdf87e51a036954bc36c",
+  "updated_files": 33,
+  "renamed_original_backups": 14,
+  "new_source_or_document_files": 19,
+  "verification": "Independent Dropbox byte download; size, byte equality (updates), SHA-256 and Dropbox content hash checked. Backup hashes match the original snapshot.",
+  "github_written": false,
+  "normal_environment_installed": false,
+  "published": false,
+  "publisher": "satsuki-thyme",
+  "publisher_rights_verified": false,
+  "tests": {
+    "compile": "passed",
+    "unit_and_simulated_host": 83,
+    "intentional_failure_signal": "passed",
+    "real_vscode_host": "not executed: no display and socket restrictions",
+    "vsix": "not created"
+  },
+  "files": [
+    {
+      "kind": "updated",
+      "project_path": "src/config.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI5g",
+      "dropbox_path": "/www/studio/tabaqac/src/config.ts",
+      "size": 4222,
+      "sha256": "3d56f74642be7047eb6d5c8fafc639e10a8357ec35d3cbb6a151d481f60d0c75",
+      "dropbox_content_hash": "9a76e73afe86eb9f59efa2b175d9a92432b4743234dd4871ddd9ac42ff76104d",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": ".github/workflows/deploy.yml",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI6A",
+      "dropbox_path": "/www/studio/tabaqac/.github/workflows/deploy.yml",
+      "size": 475,
+      "sha256": "f0dd95a433c5a5ae08ed22808833b898bb323181e631e07ff95200a4f23eebb4",
+      "dropbox_content_hash": "38067bd75af11a034df3f308cf6e167d99ffbd6a48e9fa00e46f57b493a34937",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": ".gitignore",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI6Q",
+      "dropbox_path": "/www/studio/tabaqac/.gitignore",
+      "size": 113,
+      "sha256": "f453622687a5c32bc25d41a3b7bab13150cb4d7e0df39be4b9b202d2bb82db61",
+      "dropbox_content_hash": "18d188e6f4d1a6f730ae790f78ac5d78082690de4ae02546b2cf7ca6f90ac3d7",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": ".vscodeignore",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI6g",
+      "dropbox_path": "/www/studio/tabaqac/.vscodeignore",
+      "size": 309,
+      "sha256": "114312ec8ab6a0ecc38cb0da1f402d11343c0603790a97d1ef381b6e6490351d",
+      "dropbox_content_hash": "34b5fc4206efd68d80f61b0e38e2553795ef0b11e8322fc574bda027da38582d",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "CHANGELOG.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI6w",
+      "dropbox_path": "/www/studio/tabaqac/CHANGELOG.md",
+      "size": 1218,
+      "sha256": "17076eddde1362831a888f859e925c7b5ee88a455cc701366e48e4d938d57f5b",
+      "dropbox_content_hash": "2919a6db7f85837fd8aa05d456718ada3ec7e4310a41543be2c2a514a3be815a",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "MGMT.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI7A",
+      "dropbox_path": "/www/studio/tabaqac/MGMT.md",
+      "size": 10648,
+      "sha256": "5fa170863a165dae7dacca65b444ff3d3e3859a575496cac5c51e926a9f45d6b",
+      "dropbox_content_hash": "8bc04a9ce7bdf4b4a0a273dde4b1a33493bd44a96dfa4874d64b90d09e6350e5",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "README.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI7Q",
+      "dropbox_path": "/www/studio/tabaqac/README.md",
+      "size": 8852,
+      "sha256": "4943290a3aca78e53b33c1cbac382a0a1b91fbf853e79ef1cef759bc46a7e953",
+      "dropbox_content_hash": "e259ec856dcf9ec56ca2192e0e7fc8e753edaa65f3532e641f9fdf82d6fc6b32",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "STAGE3_TEST_RESULTS.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI7g",
+      "dropbox_path": "/www/studio/tabaqac/STAGE3_TEST_RESULTS.md",
+      "size": 7234,
+      "sha256": "c7c69e6c5724cb2a2e3a130d74dbccee5c1e79da18dca7933345a2e5c69d353f",
+      "dropbox_content_hash": "4784e90957fad151290b5b3056c558622727f2af4000af40c9bd507792dacfb6",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "package-lock.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI7w",
+      "dropbox_path": "/www/studio/tabaqac/package-lock.json",
+      "size": 229369,
+      "sha256": "1b98bf80fa127e3cd7642c0dc886ef89004c436e8500d6508cc4a63ff632b21d",
+      "dropbox_content_hash": "dd3be099c0471ff3a04a4680cc677a81530e655eeeeed9bcbd660d6bc9de06a0",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "package.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI8A",
+      "dropbox_path": "/www/studio/tabaqac/package.json",
+      "size": 2541,
+      "sha256": "15150678629b7cc5f0135251b7da8b7c94b2cd989959dc2b81926998c6c04dd4",
+      "dropbox_content_hash": "5a73d3838ac2b0a05cc2eb01dca365b46e3f0c2b92558abbb47ed29daccc2d4f",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "schema.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI8Q",
+      "dropbox_path": "/www/studio/tabaqac/schema.json",
+      "size": 951,
+      "sha256": "9d1eb9d8a1e0056cd03f37da7a08321e3fec5dd200a135055ac16eff2eb8b3ff",
+      "dropbox_content_hash": "9505a0d33a07ceb0a58fabfbdec1c435fca5ad137289f3660d75c96eaa925882",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/config-loader.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI8g",
+      "dropbox_path": "/www/studio/tabaqac/src/config-loader.ts",
+      "size": 5353,
+      "sha256": "9666fb2feef3e179267cf5210243e641f3f5bd0c73afd5332b5d73fb23d5c85d",
+      "dropbox_content_hash": "7d6f6c5c064c57795c8ec17fc9bed78c3e8bdf6d8cf704dbc0caa237587b7f45",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/extension.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI8w",
+      "dropbox_path": "/www/studio/tabaqac/src/extension.ts",
+      "size": 671,
+      "sha256": "33d5a28dac75fb89c47e9cfb591592c4974bc65da22ab2bdad1d3d88bb0c6900",
+      "dropbox_content_hash": "d5e36c5e83b2fdfeb6142e543f96ac0ee33d4d6af7d42b0d76e4cd3bb0b3e93f",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/https-loader.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI9A",
+      "dropbox_path": "/www/studio/tabaqac/src/https-loader.ts",
+      "size": 2621,
+      "sha256": "415fbc5320671ed5e4d9910b213a624a1f00d711d8a9fb4f25e3a81b95ea5e09",
+      "dropbox_content_hash": "abb4c669e427a69f4e07d96910a5182a96aeb9a3b99b3fef272c0fd0ae6e0752",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/language-edit.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI9Q",
+      "dropbox_path": "/www/studio/tabaqac/src/language-edit.ts",
+      "size": 2740,
+      "sha256": "65767dacf68746207e99c784bd57d768bc78be165af6e987db6f013ba9110cc9",
+      "dropbox_content_hash": "7ecc5cc8716a71085350ed87e8c7786dcd1f790716123077321e3756bfa3de59",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/reload-queue.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI9g",
+      "dropbox_path": "/www/studio/tabaqac/src/reload-queue.ts",
+      "size": 1849,
+      "sha256": "50d6d99ef60e88fdf463bb826dd8fda101ce387e4b414176ea140442e51a08e8",
+      "dropbox_content_hash": "03701b1e5a4df6c8e2d938fa1d16d183dd4f5dd9b6325389e55361741297b80a",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/settings-apply.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI9w",
+      "dropbox_path": "/www/studio/tabaqac/src/settings-apply.ts",
+      "size": 3785,
+      "sha256": "85ecdb0c83c13fb2504e589e5729bdfae4b9010356c47690e85e5919e7bc2ab5",
+      "dropbox_content_hash": "130217d816aa4a3111d28f511ccee3f078ca569231b0fc34e9e72deed11fb3fd",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/settings-merger.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI-A",
+      "dropbox_path": "/www/studio/tabaqac/src/settings-merger.ts",
+      "size": 10745,
+      "sha256": "9d598305f22aa112a661e136f6bd5db9dec4f57ca7f4a56b4a84d19fa03035d8",
+      "dropbox_content_hash": "758e1812f7bbc74af2809a312d6ac4c1f66fead517cf37a5f948b3bcc232f8f8",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/assert-settings.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI-Q",
+      "dropbox_path": "/www/studio/tabaqac/src/test/assert-settings.ts",
+      "size": 227,
+      "sha256": "d06114cc194b752ed01a64b076ce69dd3e193d02b0d251c237c5f39df7223790",
+      "dropbox_content_hash": "3328c4a849e8662a8b08d31d0da1ad4f57003b5588a4b92fe78bf959f4b57224",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/failure-probe.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI-g",
+      "dropbox_path": "/www/studio/tabaqac/src/test/failure-probe.ts",
+      "size": 224,
+      "sha256": "e01f696fec81c80bfb3576c30c9ea4fcedcff08dce5be8a9da0a301c685ab959",
+      "dropbox_content_hash": "ee47ef78329f64ad8ecd8f182a73743fb29ee7b4a6772367e94b66655b88be84",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/failure-signal.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI-w",
+      "dropbox_path": "/www/studio/tabaqac/src/test/failure-signal.ts",
+      "size": 561,
+      "sha256": "c55ae577ade23a377afad0c6cd13004528fae531580f9e7c0624dcd942076b01",
+      "dropbox_content_hash": "62bf9fc05c3e4786ecd0d9d1ec8802ac05778f69572168f937bcdeecddd7702c",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/fixtures/remote-settings.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI_A",
+      "dropbox_path": "/www/studio/tabaqac/src/test/fixtures/remote-settings.json",
+      "size": 2697,
+      "sha256": "e67c076becb2b2e1ec0eb649815db23fa353796e4db4c1aa4fc9b97436babc69",
+      "dropbox_content_hash": "c4b0bb1ea1d581d8ca031567de1e50a46d51732a49d1031a91106fb6b70fbbcf",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/helper.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI_Q",
+      "dropbox_path": "/www/studio/tabaqac/src/test/helper.ts",
+      "size": 1788,
+      "sha256": "5344084c755d7f25d01d070a2add87c77e5f98d53fddc14c028ca84b084764e8",
+      "dropbox_content_hash": "ff830c65f18820f18cbfeaa8bceae574f22236f5bb5a707707fa59643551ebc9",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/run-test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI_g",
+      "dropbox_path": "/www/studio/tabaqac/src/test/run-test.ts",
+      "size": 1199,
+      "sha256": "95e62ef9b72d86388968cec47973eb9f8edf95feaa0ed2d81525177bf69c68ba",
+      "dropbox_content_hash": "7b3b496d28ad1a05cac5e154b2095d7b49d06321c1c9c1e13df32fd3b171c51e",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/suite/extension.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMI_w",
+      "dropbox_path": "/www/studio/tabaqac/src/test/suite/extension.test.ts",
+      "size": 2752,
+      "sha256": "6e481375b65fb33e9a6014609cf831fb3c0847e10c38824f4267df3a586345dd",
+      "dropbox_content_hash": "31820c39457e973c50d2a1de5761a78012ed0b2d8d7ca90483832493ef7ebba8",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/suite/index.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJAA",
+      "dropbox_path": "/www/studio/tabaqac/src/test/suite/index.ts",
+      "size": 374,
+      "sha256": "2487cab631c004953b5ebeab3335b48b0a955718be4b48dd7c99ae1f455b1b0a",
+      "dropbox_content_hash": "0d1378e3094b0b664156a53c084bb45d67bed89d38be1182be1e3cdd0cce5b87",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/unit/apply.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJAQ",
+      "dropbox_path": "/www/studio/tabaqac/src/test/unit/apply.test.ts",
+      "size": 5946,
+      "sha256": "3616b9c960999279658b3394d4b9ec9d598ea75c9c650639d3af506caafc2845",
+      "dropbox_content_hash": "179f89ec9fc6e84ce47cd11227d27f8106ef36df6dbcaea57fcb711ead3e7509",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/unit/config.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJAg",
+      "dropbox_path": "/www/studio/tabaqac/src/test/unit/config.test.ts",
+      "size": 9657,
+      "sha256": "86529809fb5e3d80088254138bc211dbf0021574c1faf85de142fad92ea319b0",
+      "dropbox_content_hash": "6078eae02435bcebf8c7957301f04d528474a2c4ff1e67aab67033422f12b4a6",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/unit/host.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJAw",
+      "dropbox_path": "/www/studio/tabaqac/src/test/unit/host.test.ts",
+      "size": 10523,
+      "sha256": "52976699cb27664ea7c484a80dbf90be8207d808803a39817c0219d668860612",
+      "dropbox_content_hash": "ec2df9f83617fca125b6f29a0dec224d06aa567a69326dc95073ed4609e36950",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/unit/https.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJBA",
+      "dropbox_path": "/www/studio/tabaqac/src/test/unit/https.test.ts",
+      "size": 2883,
+      "sha256": "622b2b183d0b53c42454a01536dc671ccf8022d689c20fddf56537fb17e14d87",
+      "dropbox_content_hash": "af7d2953d0d2eb09effae6e74c06d600dbdb75cd934f365dbe16653f2928d07c",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/test/unit/language-edit.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJBQ",
+      "dropbox_path": "/www/studio/tabaqac/src/test/unit/language-edit.test.ts",
+      "size": 3029,
+      "sha256": "0be89b2f103dbcc06859158bcd7accd93becc92727d8ae67774f004b157e5991",
+      "dropbox_content_hash": "9d2322d58c55b25bb0b9144e7b0ea38be7229596c5ddbd4e16e4c092609a5112",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "src/watch-plan.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJBg",
+      "dropbox_path": "/www/studio/tabaqac/src/watch-plan.ts",
+      "size": 1108,
+      "sha256": "62e7b0909a6095a4a7162c5fb0a642b32ea8c26bf806371f2d2da0ff238457df",
+      "dropbox_content_hash": "0d0f757be50aba40f4bcea08a15686643ec86f0a687e44e75a7c2c2870314340",
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "tsconfig.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJBw",
+      "dropbox_path": "/www/studio/tabaqac/tsconfig.json",
+      "size": 444,
+      "sha256": "c532a1987abe1490b6804b20f9d89e8edf63ce46c1a1e03700987dee0c9c86b6",
+      "dropbox_content_hash": "2007c8cfb9a4e7049464472b37b1b889b0b4bccd041a99cd68f7f443a6c3d6e3",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": ".github/workflows/deploy.yml",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIAw",
+      "dropbox_path": "/www/studio/tabaqac/.github/workflows/deploy.backup-2026-11-11-01.yml",
+      "size": 559,
+      "sha256": "4865201ebe4cb90ef1e223a242ea384c29e7b145fb4cda111b9405ef23d0c2f4",
+      "dropbox_content_hash": "63501e002d25ef77226fa055b6468cf30153c28b7fbbfbaadcd4d5fb8e571641",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": ".gitignore",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMH8w",
+      "dropbox_path": "/www/studio/tabaqac/.gitignore.backup-2026-11-11-01",
+      "size": 73,
+      "sha256": "d54906af3d37cb61479e783d9cf0e41a0931d418e4801f9de7ccee87fec5dca4",
+      "dropbox_content_hash": "668e21ddbcc2194f328be60a3b4a914a1084fd978550aab07820939bb9904118",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": ".vscodeignore",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMH9A",
+      "dropbox_path": "/www/studio/tabaqac/.vscodeignore.backup-2026-11-11-01",
+      "size": 102,
+      "sha256": "4d98df4d007ccbdbea7829680855329c52b11b7f935e338f814cf6f14a890c67",
+      "dropbox_content_hash": "a35a041b8e9d5dc8150c9211d1c63ff38811b636b5c8a38cc21b857f22f3b353",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "README.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMH9Q",
+      "dropbox_path": "/www/studio/tabaqac/README.backup-2026-11-11-01.md",
+      "size": 3273,
+      "sha256": "44f93b0cf83522670b27b91907dcb8b16682eb5d5bfb0084b7026fbe37dc803a",
+      "dropbox_content_hash": "47353b6e476d9e5e5efbf94e0a00b6466481fe36cd1d26221dce7e73dfecf2de",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "package-lock.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMICQ",
+      "dropbox_path": "/www/studio/tabaqac/package-lock.backup-2026-11-11-01.json",
+      "size": 229007,
+      "sha256": "1b972732ce303da84b8593533867b5753fc99aa8f1a4c94a6b89a4f99f8bf3d0",
+      "dropbox_content_hash": "fb2948899252330650b5f3dd8642d419fac17b73bcf424e1a1cebc1c0f1e05c8",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "package.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIDQ",
+      "dropbox_path": "/www/studio/tabaqac/package.backup-2026-11-11-01.json",
+      "size": 1854,
+      "sha256": "afff9722e9b05e1447d51c927a2d87df262e3e22f8b654cf34824f557dc2bd8a",
+      "dropbox_content_hash": "22acfaa203650cb5448785ea45b9b43f2b8b7f8a3a49d0543bf6d5cbf65cc3d7",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "schema.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMICw",
+      "dropbox_path": "/www/studio/tabaqac/schema.backup-2026-11-11-01.json",
+      "size": 1214,
+      "sha256": "d59650d8c8e4ec6ffaf830a0257cce1977a4422ab1259b0edc13e8c835da779c",
+      "dropbox_content_hash": "2dea5d924476dfb716dd0fe8b3921d801eb3e488c03ec7aa6842d8678affda2d",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "src/extension.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIDw",
+      "dropbox_path": "/www/studio/tabaqac/src/extension.backup-2026-11-11-01.ts",
+      "size": 382,
+      "sha256": "de308392aa14e47563ae84d6993dcf2728afc4d357fdee705d7f7d6ed2bd741d",
+      "dropbox_content_hash": "669c007f0b1fd3bb7be76b53284a7ec796ca29c949d7c1d0e5e525f094bb3bec",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "src/settings-merger.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIEQ",
+      "dropbox_path": "/www/studio/tabaqac/src/settings-merger.backup-2026-11-11-01.ts",
+      "size": 7377,
+      "sha256": "716785d927e6b5223bdc0ec05263990a59b78cc916dcd7701a44c570973a310f",
+      "dropbox_content_hash": "e114e813ead4c717851db0e0a9180651312ef0e9f545e1b397b5525b5ba4c0d0",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "src/test/helper.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIFw",
+      "dropbox_path": "/www/studio/tabaqac/src/test/helper.backup-2026-11-11-01.ts",
+      "size": 3042,
+      "sha256": "66ee139dac1af5493b3855c19af3ef1c7e7985964b6669118c63388396b841af",
+      "dropbox_content_hash": "0c8605de1ab70651befa6df9ac55c0af3f47206cc767eb4d03ec2125905d2753",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "src/test/run-test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIEg",
+      "dropbox_path": "/www/studio/tabaqac/src/test/run-test.backup-2026-11-11-01.ts",
+      "size": 1956,
+      "sha256": "7732eec147a8b55e39ee5a6af42ff09f36550c752ceb9e85bc2dc16ca84ffeea",
+      "dropbox_content_hash": "4f111391918b214d45a93ac1519d5f1a720d94f636292d71948f9eed17c525bc",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "src/test/suite/extension.test.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMILw",
+      "dropbox_path": "/www/studio/tabaqac/src/test/suite/extension.test.backup-2026-11-11-01.ts",
+      "size": 508,
+      "sha256": "30c08e865d2feb0a7238b64101520afc94ded2f85b44c00364ad2cc3cb5b77ac",
+      "dropbox_content_hash": "c3126d029d646c3d3ea165b6d2be00bd328d9edcf7285b178f167bfb96694b3a",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "src/test/suite/index.ts",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMILQ",
+      "dropbox_path": "/www/studio/tabaqac/src/test/suite/index.backup-2026-11-11-01.ts",
+      "size": 820,
+      "sha256": "6eb70a387658f089c8085206a73693062d07b12ce450dd0fd056d6dfa0050545",
+      "dropbox_content_hash": "a2f6cd40a8c085dfb8d374ebc15e44c3639d93d8f864a43e11372ac3c577f6ee",
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "tsconfig.json",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMIJw",
+      "dropbox_path": "/www/studio/tabaqac/tsconfig.backup-2026-11-11-01.json",
+      "size": 391,
+      "sha256": "b53749471b7efa0c308a5918771d916b39173e305c35c0e833d8e426ea444a39",
+      "dropbox_content_hash": "aa74f406b7db7fcf9abaa204ff7ddc45e85a5fc52ce0350dd40f6988dec5a091",
+      "verified": true
+    }
+  ]
+}

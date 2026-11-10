@@ -1,263 +1,200 @@
-import * as fs from 'node:fs';
+import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import * as https from 'node:https';
-import * as buffer from 'node:buffer';
+import { existsSync, readFileSync } from 'node:fs';
 import * as vscode from 'vscode';
+import { ConfigError, displaySource, emptySettings, isLanguage, isObject, parseObject, Settings } from './config';
+import { exists, loadConfig, newTrace } from './config-loader';
+import { applySettings, ApplyError, SettingsTarget } from './settings-apply';
+import { ReloadQueue } from './reload-queue';
+import { watchPlan } from './watch-plan';
+import { saveLanguageEdit } from './language-edit';
 
-type Setting = Record<string, any | Record<string, any>>;
-type Tabaqa = {
-	root: boolean;
-	extends: string;
-	settings: Setting;
-};
+export const originalExtensionId = 'KalimahApps.tabaqa';
+export const hasOriginalExtension = (): boolean => vscode.extensions.getExtension(originalExtensionId) !== undefined;
 
-class SettingsMerger {
-	finalSettings = {} as Setting;
-	tabaqaFiles = [] as string[];
-	folderPath = '';
+export class SettingsMerger implements vscode.Disposable {
+    finalSettings: Settings = emptySettings();
+    tabaqaFiles: string[] = [];
+    private started = false;
+    private disposed = false;
+    private halted = false;
+    private consentKey?: string;
+    private consent = false;
+    private lastMessage?: string;
+    private watched = new Map<string, { watcher: vscode.FileSystemWatcher; targets: Set<string> }>();
+    private dependencies = new Set<string>();
+    private lifetime: vscode.Disposable[] = [];
+    private readonly queue: ReloadQueue;
+    private readonly output: vscode.OutputChannel;
 
-	constructor(folderPath: string) {
-		this.folderPath = folderPath;
-
-		this.start(folderPath);
-
-		// Watch file and trigger process
-		const settingsFile = '.vscode/tabaqa.json';
-		const settingsPath = `${folderPath}/${settingsFile}`;
-
-		const watcher = vscode.workspace.createFileSystemWatcher(settingsPath);
-		watcher.onDidChange((event) => {
-			this.start();
-		});
-	}
-
-	async start(startPath = '') {
-		const folderPath = startPath || this.folderPath;
-
-		this.tabaqaFiles = [];
-		this.finalSettings = {};
-
-		// if .vscode/tabaqa.json does not exist, then look for settings in parent folders
-		if (!fs.existsSync(`${folderPath}/.vscode/tabaqa.json`)) {
-			await this.findUpSettings(path.dirname(folderPath));
-			if (Object.keys(this.finalSettings).length === 0) {
-				return false;
-			}
-
-			// Ask user if they want to apply settings found in parent folders
-			const answer = await vscode.window.showInformationMessage('Tabaqa settings found in parent folders. Do you want to apply them to the workspace?', 'Yes', 'No');
-			if (answer === 'Yes') {
-				this.setConfigurations();
-			}
-			return false;
-		}
-
-		// If .vscode/tabaqa.json exists, then process it
-		await this.findUpSettings(folderPath);
-		this.setConfigurations();
-
-		return new Promise((resolve) => {
-			resolve(this.finalSettings);
-		});
-	}
-
-	setConfigurations() {
-		for (const key of Object.keys(this.finalSettings)) {
-			vscode.workspace
-				.getConfiguration()
-				.update(
-					key,
-					this.finalSettings[key]
-				);
-		}
-	}
-
-	/**
-	 * Merge target settings into source settings.
-	 *
-	 * This is similar to Object.assign, but also
-	 * handles language specific settings.
-	 *
-	 * @param  {Setting} source Settings to merge into target
-	 * @param  {Setting} target The destination settings
-	 * @return {Setting}        source with target merged in
-	 */
-	mergeSettings(source: Setting, target: Setting): Setting {
-		for (const key of Object.keys(target)) {
-			// ignore language specific settings
-			// e.g. "[javascript]": { "editor.formatOnSave": true }
-			const isLanguageSpecific = /^\[.*\]$/u.test(key);
-			const doesKeyExist = source[key] !== undefined;
-			if (!isLanguageSpecific && !doesKeyExist) {
-				source[key] = target[key];
-			}
-		}
-
-		// Handle language specific settings,
-		// e.g. "[javascript]": { "editor.formatOnSave": true }
-		const languageSpecific = Object.keys(target).filter((key) => {
-			return /^\[.*\]$/u.test(key);
-		});
-
-		// Write to final settings
-		for (const key of languageSpecific) {
-			const languageSettings = target[key];
-
-			// Loop through language settings and check if they have been already added
-			Object.keys(languageSettings).forEach((languageSettingKey: string) => {
-				source[key] = source[key] || {};
-
-				const doesLangSettingExist =
-					source[key][languageSettingKey] !== undefined;
-
-				// Language setting is not already added, then add it
-				if (!doesLangSettingExist) {
-					source[key][languageSettingKey] =
-						languageSettings[languageSettingKey];
-				}
-			});
-		}
-
-		return source;
-	}
-
-	extendSettingsFromUrl(extendFrom: string, settings: Setting): Promise<Setting> {
-		return new Promise((resolve, reject) => {
-			// Fetch settings from url
-			https.get(extendFrom, (response) => {
-				const data: string[] = [];
-				response.on('data', (chunk) => {
-					const bufferData = buffer.Buffer.from(chunk).toString();
-					data.push(bufferData);
-				});
-
-				response.on('end', () => {
-					try {
-						const fetchedSettings = JSON.parse(data.join(''));
-						const updatedSettings = this.mergeSettings(settings, fetchedSettings);
-						resolve(updatedSettings);
-					} catch (error) {
-						vscode.window.showErrorMessage('Error while parsing fetched settings');
-						console.log(error);
-						reject(error);
-					}
-				});
-
-				response.on('error', (error) => {
-					console.error(error);
-				});
-			});
-		});
-	}
-
-	extendSettingsFromPath(
-		extendFrom: string,
-		basePath: string,
-		settings: Setting
-	): Setting | false {
-		const ignoredStrings = ['./settings.json', 'settings.json'];
-		const isIgnored = ignoredStrings.includes(extendFrom);
-
-		if (isIgnored) {
-			vscode.window.showErrorMessage(`Extends can not be ${extendFrom}`);
-			return false;
-		}
-
-		// Determine if extendFrom is a relative path or not
-		const isRelativePath = path.isAbsolute(extendFrom);
-
-		// If relative path, then make it absolute
-		const extendFromPath = isRelativePath
-			? extendFrom
-			: path.resolve(basePath, extendFrom);
-
-		// Check file exists
-		if (!fs.existsSync(extendFromPath)) {
-			vscode.window.showErrorMessage(`File ${extendFromPath} does not exist`);
-			return false;
-		}
-
-		let mergedSettings = {} as Setting;
-
-		// Readfile and parse json
-		const fileContent = fs.readFileSync(extendFromPath, 'utf8');
-		try {
-			const extendFromSettings = JSON.parse(fileContent);
-			mergedSettings = this.mergeSettings(settings, extendFromSettings);
-		} catch (error) {
-			console.log(error);
-			vscode.window.showErrorMessage(`Error while parsing ${extendFromPath}`);
-		}
-
-		return mergedSettings;
-	}
-
-	async processTabaqaFile(settingsPath: string, folderPath: string) {
-		this.tabaqaFiles.push(settingsPath);
-
-		const tabaqaFile = fs.readFileSync(settingsPath);
-		const tabaqa: Tabaqa = JSON.parse(tabaqaFile.toString());
-		const {
-			settings: workspaceSettings = {},
-			root,
-			extends: extendFrom,
-		} = tabaqa;
-
-		if (extendFrom === undefined) {
-			this.finalSettings = this.mergeSettings(this.finalSettings, workspaceSettings);
-
-			return root;
-		}
-
-		if (!extendFrom.endsWith('.json')) {
-			vscode.window.showErrorMessage('Extends must be a json file');
-			return root;
-		}
-
-		if (extendFrom.startsWith('http')) {
-			const updatedSettings = await this.extendSettingsFromUrl(extendFrom, workspaceSettings);
-			this.finalSettings = this.mergeSettings(this.finalSettings, updatedSettings);
-			return root;
-		}
-
-		const pathSettings = this.extendSettingsFromPath(extendFrom.replaceAll('\\', '/'), `${folderPath}/.vscode`, workspaceSettings);
-		if (pathSettings) {
-			this.finalSettings = this.mergeSettings(this.finalSettings, pathSettings);
-			return root;
-		}
-
-		this.finalSettings = this.mergeSettings(this.finalSettings, workspaceSettings);
-
-		return root;
-	}
-
-	/**
-	 * Find tabaqa.json files up the folder tree recursively
-	 * The function stops when it reaches the root folder or
-	 * when it finds a tabaqa.json file with `root` set to true
-	 *
-	 * @param {string} folderPath Path to folder to start looking for tabaqa.json files
-	 */
-	async findUpSettings(folderPath: string) {
-		const settingsFile = '.vscode/tabaqa.json';
-		const settingsPath = `${folderPath}/${settingsFile}`;
-
-		if (fs.existsSync(settingsPath)) {
-			const isRoot = await this.processTabaqaFile(settingsPath, folderPath);
-
-			// If current tabaqa.json is root, then stop
-			if (isRoot) {
-				return;
-			}
-		}
-
-		const parent = path.dirname(folderPath);
-		if (parent === folderPath) {
-			return;
-		}
-
-		await this.findUpSettings(parent);
-	}
+    constructor(readonly folderPath: string, output?: vscode.OutputChannel) {
+        // No reads, writes or watchers in the constructor.
+        this.output = output ?? vscode.window.createOutputChannel('tabaqac');
+        if (!output) { this.lifetime.push(this.output); }
+        this.queue = new ReloadQueue((current, signal) => this.loadAndApply(current, signal), error => this.report(error));
+    }
+    async start(): Promise<Settings> {
+        if (!this.started) {
+            this.started = true;
+            this.lifetime.push(vscode.extensions.onDidChange(() => { void this.queue.request(); }));
+            await this.queue.request(0);
+        }
+        return this.finalSettings;
+    }
+    async reload(): Promise<Settings> {
+        this.halted = false;
+        await this.queue.request(0);
+        return this.finalSettings;
+    }
+    private outputPath(): string {
+        const workspace = vscode.workspace.workspaceFile;
+        if (workspace) {
+            if (workspace.scheme !== 'file') { throw new Error('Save the workspace to a local .code-workspace file before applying settings.'); }
+            return workspace.fsPath;
+        }
+        return path.join(this.folderPath, '.vscode', 'settings.json');
+    }
+    private conflict(): void {
+        if (hasOriginalExtension()) {
+            throw new Error('KalimahApps.tabaqa is available in this extension host. Disable it for this workspace and reload the window before using tabaqac.');
+        }
+    }
+    private target(output: string): SettingsTarget {
+        const configuration = () => vscode.workspace.getConfiguration();
+        const normalize = (file: string) => process.platform === 'win32' ? path.resolve(file).toLowerCase() : path.resolve(file);
+        const pendingEdits = () => vscode.workspace.textDocuments.some(doc => doc.uri.scheme === 'file' && normalize(doc.uri.fsPath) === normalize(output) && doc.isDirty);
+        return {
+            pendingEdits,
+            preflight: async () => {
+                this.conflict();
+                if (pendingEdits()) {
+                    throw new ConfigError(output, 'Unsaved edits; save or discard them yourself before reloading');
+                }
+                if (await exists(output)) {
+                    const value = parseObject(await fs.readFile(output, 'utf8'), output);
+                    if (vscode.workspace.workspaceFile && value.settings !== undefined && !isObject(value.settings)) {
+                        throw new ConfigError(output, 'workspace settings must be an object');
+                    }
+                }
+                let writable = output;
+                while (!await exists(writable)) {
+                    const parent = path.dirname(writable);
+                    if (parent === writable) { break; }
+                    writable = parent;
+                }
+                try { await fs.access(writable, fs.constants.W_OK); }
+                catch { throw new ConfigError(output, 'Output is not writable'); }
+            },
+            // inspect() may return an object even for an unknown key. Registered
+            // settings have a default value (including null), unlike unknown keys.
+            registered: key => configuration().inspect(key)?.defaultValue !== undefined,
+            workspaceValue: key => {
+                if (!existsSync(output)) { return undefined; }
+                const root = parseObject(readFileSync(output, 'utf8'), output);
+                const values = vscode.workspace.workspaceFile ? (isObject(root.settings) ? root.settings : {}) : root;
+                return values[key];
+            },
+            update: async (key, value) => {
+                if (!isLanguage(key) || !await exists(output)) {
+                    await configuration().update(key, value, vscode.ConfigurationTarget.Workspace);
+                    return;
+                }
+                const document = await vscode.workspace.openTextDocument(vscode.Uri.file(output));
+                await saveLanguageEdit(document, key, value, !!vscode.workspace.workspaceFile, async (before, after) => {
+                    // One version-checked WorkspaceEdit; untouched bytes, including comments, survive.
+                    let start = 0;
+                    while (start < before.length && start < after.length && before[start] === after[start]) { start++; }
+                    let end = before.length, nextEnd = after.length;
+                    while (end > start && nextEnd > start && before[end - 1] === after[nextEnd - 1]) { end--; nextEnd--; }
+                    const edit = new vscode.WorkspaceEdit();
+                    edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(end)), after.slice(start, nextEnd));
+                    return vscode.workspace.applyEdit(edit);
+                });
+            },
+        };
+    }
+    private async loadAndApply(current: () => boolean, signal: AbortSignal): Promise<void> {
+        if (this.disposed || this.halted) { return; }
+        const trace = newTrace();
+        try {
+            this.conflict();
+            const output = this.outputPath();
+            const loaded = await loadConfig(this.folderPath, output, trace, {
+                signal,
+                onDependency: files => this.updateWatchers(new Set([...this.dependencies, ...files])),
+            });
+            if (!current()) { return; }
+            this.dependencies = new Set(trace.files);
+            this.updateWatchers(this.dependencies);
+            this.output.appendLine(`Selected: ${trace.selected.join(', ') || '(none)'}`);
+            if (trace.shadowed.length) { this.output.appendLine(`Ignored lower-priority files: ${trace.shadowed.join(', ')}`); }
+            trace.warnings.forEach(message => this.output.appendLine(`Warning: ${message}`));
+            trace.references.forEach(source => this.output.appendLine(`Extends: ${displaySource(source)}`));
+            if (loaded.parentOnly && Object.keys(loaded.settings).length) {
+                const key = JSON.stringify([trace.selected, trace.references]);
+                if (this.consentKey !== key) {
+                    this.consentKey = key;
+                    this.consent = false;
+                    const answer = await vscode.window.showInformationMessage('tabaqac settings were found only in parent folders. Apply them to this workspace?', 'Yes', 'No');
+                    if (!current()) { this.consentKey = undefined; return; }
+                    this.consent = answer === 'Yes';
+                }
+                if (!this.consent) { return; }
+            } else { this.consentKey = undefined; this.consent = false; }
+            if (!current()) { return; }
+            this.conflict();
+            // Finish a started apply before processing the latest queued input change.
+            const applied = await applySettings(loaded.settings, this.target(output), () => !this.disposed && !hasOriginalExtension());
+            if (applied) {
+                this.finalSettings = loaded.settings;
+                this.tabaqaFiles = [...trace.selected];
+                this.lastMessage = undefined;
+                this.output.appendLine('Workspace settings applied successfully.');
+            }
+        } catch (error) {
+            // A newer request owns any error from a cancelled read.
+            if (!current() && !(error instanceof ApplyError)) { return; }
+            this.dependencies = new Set([...this.dependencies, ...trace.files]);
+            this.updateWatchers(this.dependencies);
+            if (error instanceof ApplyError) { this.halted = true; }
+            this.report(error);
+        }
+    }
+    private updateWatchers(files: Set<string>): void {
+        if (this.disposed) { return; }
+        const plan = watchPlan(files);
+        for (const [base, entry] of this.watched) {
+            if (!plan.has(base)) { entry.watcher.dispose(); this.watched.delete(base); }
+        }
+        for (const [base, targets] of plan) {
+            const old = this.watched.get(base);
+            if (old) { old.targets = targets; continue; }
+            const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(base), '*'));
+            const entry = { watcher, targets };
+            const changed = (uri: vscode.Uri) => {
+                const candidate = path.resolve(uri.fsPath);
+                const relevant = [...entry.targets].some(file => process.platform === 'win32' ? file.toLowerCase() === candidate.toLowerCase() : file === candidate);
+                if (relevant) { void this.queue.request(); }
+            };
+            watcher.onDidChange(changed);
+            watcher.onDidCreate(changed);
+            watcher.onDidDelete(changed);
+            this.watched.set(base, entry);
+        }
+    }
+    private report(error: unknown): void {
+        const message = error instanceof Error ? error.message : 'Unknown settings failure';
+        this.output.appendLine(`Error: ${message}`);
+        if (message !== this.lastMessage) {
+            this.lastMessage = message;
+            void vscode.window.showErrorMessage(`tabaqac: ${message}`);
+        }
+    }
+    dispose(): void {
+        this.disposed = true;
+        this.queue.dispose();
+        this.watched.forEach(entry => entry.watcher.dispose());
+        this.watched.clear();
+        this.lifetime.forEach(item => item.dispose());
+    }
 }
-
-export { SettingsMerger };

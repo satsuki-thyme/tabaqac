@@ -1,9 +1,19 @@
-# Ignore everything
-*
-*/**
-
-# Whitelist
-!dist/extension.js
-!dist/settings-merger.js
-!LICENSE
-!logo.png
+src/**
+.github/**
+.vscode/**
+.vscode-test/**
+coverage/**
+test-results/**
+dist/test/**
+**/*.backup-*
+**/*.prepared
+**/*.ts
+**/*.map
+node_modules/**
+!node_modules/jsonc-parser/package.json
+!node_modules/jsonc-parser/LICENSE.md
+!node_modules/jsonc-parser/lib/umd/**
+MGMT.md
+tsconfig.json
+eslint.config.mjs
+.c8rc

@@ -17,6 +17,9 @@ export async function fetchSettings(url: string, signal?: AbortSignal, get: Requ
         const fail = (detail: string) => reject(new ConfigError(address, detail));
         if (controller.signal.aborted) { fail('Request cancelled or timed out'); return; }
         const request = get(parsed, { signal: controller.signal }, response => {
+            // Even rejected/redirect responses can fail while their bodies are drained.
+            response.on('aborted', () => fail('Response aborted'));
+            response.on('error', () => fail('Response failed'));
             const status = response.statusCode;
             if ([301, 302, 303, 307, 308].includes(status ?? 0)) {
                 response.resume();
@@ -28,8 +31,6 @@ export async function fetchSettings(url: string, signal?: AbortSignal, get: Requ
             if (status !== 200) { response.resume(); fail(`HTTP status ${status ?? 'unknown'}`); return; }
             const chunks: Buffer[] = [];
             response.on('data', chunk => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-            response.on('aborted', () => fail('Response aborted'));
-            response.on('error', () => fail('Response failed'));
             response.on('end', () => {
                 if (!response.complete) { fail('Incomplete response'); return; }
                 resolve(Buffer.concat(chunks).toString('utf8'));

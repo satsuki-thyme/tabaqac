@@ -26,10 +26,14 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
     let watchers:Watcher[]=[];
     let messages:string[]=[];
     let extensionChanged:()=>void=()=>{};
-    const registered=new Set(['editor.fontSize','editor.tabSize','editor.insertSpaces','editor.wordWrap']);
+    const registered=new Set(['editor.fontSize','editor.tabSize','editor.insertSpaces','editor.wordWrap','files.associations']);
     const values=()=>fs.existsSync(output)?parseObject(fs.readFileSync(output,'utf8'),output):{};
     const disposable={dispose:()=>{}};
+    let onOpen: () => void = () => {};
+    let document: { uri:{scheme:string;fsPath:string}; isDirty:boolean; version:number; text:string; getText:()=>string; positionAt:(n:number)=>number; save:()=>Promise<boolean> } | undefined;
     const mock={
+        Range:class {constructor(readonly start:number,readonly end:number){}},
+        WorkspaceEdit:class { edits:Array<{range:{start:number;end:number};text:string}>=[]; replace(_uri:unknown,range:{start:number;end:number},text:string):void{this.edits.push({range,text});} },
         ConfigurationTarget:{Workspace:2},
         Uri:{file:(file:string)=>({fsPath:file,scheme:'file'})},
         RelativePattern:class {constructor(readonly baseUri:{fsPath:string},readonly pattern:string){}},
@@ -37,7 +41,17 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
         window:{createOutputChannel:()=>({appendLine:(line:string)=>messages.push(line),dispose:()=>{}}),showErrorMessage:async(message:string)=>{messages.push(message);},showInformationMessage:async()=>{prompts++;return answer;}},
         workspace:{
             workspaceFile:undefined,
-            get textDocuments(){return dirty?[{uri:{scheme:'file',fsPath:output},isDirty:true}]:[];},
+            openTextDocument:async(uri:{scheme:string;fsPath:string})=>{
+                onOpen();
+                const doc={uri,isDirty:false,version:1,text:fs.readFileSync(output,'utf8'),getText:()=>doc.text,positionAt:(n:number)=>n,
+                    save:async()=>{writes++;fs.writeFileSync(output,doc.text);doc.isDirty=false;return true;}};
+                document=doc;return doc;
+            },
+            applyEdit:async(edit:{edits:Array<{range:{start:number;end:number};text:string}>})=>{
+                assert.ok(document);for(const item of edit.edits){document.text=document.text.slice(0,item.range.start)+item.text+document.text.slice(item.range.end);}
+                document.version++;document.isDirty=true;return true;
+            },
+            get textDocuments(){if(document?.isDirty){return [document];} return dirty?[{uri:{scheme:'file',fsPath:output},isDirty:true}]:[];},
             createFileSystemWatcher:(pattern:{baseUri:{fsPath:string};pattern:string})=>{const w=new Watcher(pattern);watchers.push(w);return w;},
             getConfiguration:()=>({
                 inspect:(key:string)=>({key,defaultValue:registered.has(key)?null:undefined,workspaceValue:values()[key]}),
@@ -62,7 +76,7 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
         finally{Module._load=load;}
     });
     setup(()=>{
-        root=fs.mkdtempSync(path.join(os.tmpdir(),'tabaqac-host-'));folder=path.join(root,'child');fs.mkdirSync(folder);
+        onOpen=()=>{};document=undefined;root=fs.mkdtempSync(path.join(os.tmpdir(),'tabaqac-host-'));folder=path.join(root,'child');fs.mkdirSync(folder);
         output=path.join(folder,'.vscode/settings.json');watchers=[];messages=[];conflict=false;dirty=false;answer='Yes';prompts=0;writes=0;failAt=0;
         write('.vscode/tabaqa.json','{"root":true,"settings":{"editor.fontSize":15}}');
         merger=new Merger(folder);
@@ -137,6 +151,22 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
         await until(()=>prompts===1);
         write('child/.vscode/tabaqac.json','{"root":true,"settings":{"editor.fontSize":27}}');
         emit('create',path.join(folder,'.vscode'));await until(()=>values()['editor.fontSize']===27);
+    });
+    test('ordinary object settings preserve nested comments and replace omitted keys through guarded edits',async()=>{
+        write('child/.vscode/settings.json','{"files.associations":{/*keep*/"*.old":"plaintext", "*.md":"plaintext"}, "editor.wordWrap":"on"}');
+        write('child/.vscode/tabaqac.jsonc','{"root":true,"settings":{"files.associations":{"*.md":"markdown"}}}');
+        await merger.start();
+        assert.deepEqual(JSON.parse(JSON.stringify(values())),{'files.associations':{'*.md':'markdown'},'editor.wordWrap':'on'});
+        assert.ok(fs.readFileSync(output,'utf8').includes('/*keep*/'));assert.equal(writes,1);
+        assert.ok(messages.some(m=>m.includes('applied successfully')));
+    });
+    test('a target changed while opening the document is not overwritten',async()=>{
+        write('child/.vscode/settings.json','{"files.associations":{"*.one":"plaintext"}}');
+        write('child/.vscode/tabaqac.jsonc','{"root":true,"settings":{"files.associations":{"*.one":"markdown"}}}');
+        onOpen=()=>{fs.writeFileSync(output,'{"files.associations":{"*.user":"json"}}');};
+        await merger.start();assert.equal(writes,0);
+        assert.deepEqual(JSON.parse(JSON.stringify(values())),{'files.associations':{'*.user':'json'}});
+        assert.ok(messages.some(m=>m.includes('changed while opening output')));
     });
     test('dispose closes all watchers',async()=>{await merger.start();merger.dispose();assert.ok(watchers.every(w=>w.disposed));});
 });

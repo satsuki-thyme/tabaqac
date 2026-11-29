@@ -1,14 +1,16 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { addPath, pathKey } from './path-identity';
 
 /** Each base is an existing directory, watched non-recursively with '*'. */
 export function watchPlan(files: Iterable<string>): Map<string, Set<string>> {
     const plan = new Map<string, Set<string>>();
     const targetsToWatch = new Set<string>();
+    const bases = new Map<string, string>();
     for (const file of files) {
-        targetsToWatch.add(path.resolve(file));
+        addPath(targetsToWatch, file);
         const directory = path.dirname(path.resolve(file));
-        if (directory !== path.dirname(directory)) { targetsToWatch.add(directory); }
+        if (directory !== path.dirname(directory)) { addPath(targetsToWatch, directory); }
     }
     for (const file of targetsToWatch) {
         let target = file;
@@ -20,9 +22,12 @@ export function watchPlan(files: Iterable<string>): Map<string, Set<string>> {
             target = base;
             base = parent;
         }
-        const targets = plan.get(base) ?? new Set<string>();
-        targets.add(target);
-        plan.set(base, targets);
+        const key = pathKey(base);
+        const spelling = bases.get(key) ?? base;
+        bases.set(key, spelling);
+        const targets = plan.get(spelling) ?? new Set<string>();
+        addPath(targets, target);
+        plan.set(spelling, targets);
     }
     return plan;
 }

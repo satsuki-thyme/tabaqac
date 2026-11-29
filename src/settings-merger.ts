@@ -4,10 +4,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import * as vscode from 'vscode';
 import { ConfigError, displaySource, emptySettings, isLanguage, isObject, parseObject, Settings } from './config';
 import { exists, loadConfig, newTrace } from './config-loader';
-import { applySettings, ApplyError, SettingsTarget } from './settings-apply';
+import { applySettings, ApplyError, equivalent, SettingsTarget } from './settings-apply';
 import { ReloadQueue } from './reload-queue';
 import { watchPlan } from './watch-plan';
 import { saveLanguageEdit } from './language-edit';
+import { pathKey } from './path-identity';
 
 export const originalExtensionId = 'KalimahApps.tabaqa';
 export const hasOriginalExtension = (): boolean => vscode.extensions.getExtension(originalExtensionId) !== undefined;
@@ -61,8 +62,7 @@ export class SettingsMerger implements vscode.Disposable {
     }
     private target(output: string): SettingsTarget {
         const configuration = () => vscode.workspace.getConfiguration();
-        const normalize = (file: string) => process.platform === 'win32' ? path.resolve(file).toLowerCase() : path.resolve(file);
-        const pendingEdits = () => vscode.workspace.textDocuments.some(doc => doc.uri.scheme === 'file' && normalize(doc.uri.fsPath) === normalize(output) && doc.isDirty);
+        const pendingEdits = () => vscode.workspace.textDocuments.some(doc => doc.uri.scheme === 'file' && pathKey(doc.uri.fsPath) === pathKey(output) && doc.isDirty);
         return {
             pendingEdits,
             preflight: async () => {
@@ -94,14 +94,22 @@ export class SettingsMerger implements vscode.Disposable {
                 const values = vscode.workspace.workspaceFile ? (isObject(root.settings) ? root.settings : {}) : root;
                 return values[key];
             },
-            update: async (key, value) => {
-                if (!isLanguage(key) || !await exists(output)) {
+            update: async (key, value, expected) => {
+                const present = await exists(output);
+                const root = present ? parseObject(await fs.readFile(output, 'utf8'), output) : {};
+                const values = vscode.workspace.workspaceFile && isObject(root.settings) ? root.settings : root;
+                if (!equivalent(values[key], expected)) { throw new ConfigError(output, 'Workspace value changed before update'); }
+                const compound = isLanguage(key) || isObject(value) || Array.isArray(value) || isObject(values[key]) || Array.isArray(values[key]);
+                if (!present || !compound) {
                     await configuration().update(key, value, vscode.ConfigurationTarget.Workspace);
                     return;
                 }
                 const document = await vscode.workspace.openTextDocument(vscode.Uri.file(output));
+                const opened = parseObject(document.getText(), output);
+                const openedValues = vscode.workspace.workspaceFile && isObject(opened.settings) ? opened.settings : opened;
+                if (!equivalent(openedValues[key], expected)) { throw new ConfigError(output, 'Workspace value changed while opening output'); }
                 await saveLanguageEdit(document, key, value, !!vscode.workspace.workspaceFile, async (before, after) => {
-                    // One version-checked WorkspaceEdit; untouched bytes, including comments, survive.
+                    // Guarded WorkspaceEdit for composite values; untouched comments survive.
                     let start = 0;
                     while (start < before.length && start < after.length && before[start] === after[start]) { start++; }
                     let end = before.length, nextEnd = after.length;
@@ -109,7 +117,7 @@ export class SettingsMerger implements vscode.Disposable {
                     const edit = new vscode.WorkspaceEdit();
                     edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(end)), after.slice(start, nextEnd));
                     return vscode.workspace.applyEdit(edit);
-                });
+                }, () => fs.readFile(output, 'utf8'));
             },
         };
     }
@@ -163,23 +171,25 @@ export class SettingsMerger implements vscode.Disposable {
     private updateWatchers(files: Set<string>): void {
         if (this.disposed) { return; }
         const plan = watchPlan(files);
-        for (const [base, entry] of this.watched) {
-            if (!plan.has(base)) { entry.watcher.dispose(); this.watched.delete(base); }
+        const keys = new Set([...plan.keys()].map(pathKey));
+        for (const [key, entry] of this.watched) {
+            if (!keys.has(key)) { entry.watcher.dispose(); this.watched.delete(key); }
         }
         for (const [base, targets] of plan) {
-            const old = this.watched.get(base);
+            const key = pathKey(base);
+            const old = this.watched.get(key);
             if (old) { old.targets = targets; continue; }
             const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(vscode.Uri.file(base), '*'));
             const entry = { watcher, targets };
             const changed = (uri: vscode.Uri) => {
-                const candidate = path.resolve(uri.fsPath);
-                const relevant = [...entry.targets].some(file => process.platform === 'win32' ? file.toLowerCase() === candidate.toLowerCase() : file === candidate);
+                const candidate = pathKey(uri.fsPath);
+                const relevant = [...entry.targets].some(file => pathKey(file) === candidate);
                 if (relevant) { void this.queue.request(); }
             };
             watcher.onDidChange(changed);
             watcher.onDidCreate(changed);
             watcher.onDidDelete(changed);
-            this.watched.set(base, entry);
+            this.watched.set(key, entry);
         }
     }
     private report(error: unknown): void {

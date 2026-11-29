@@ -2,6 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { ConfigError, emptySettings, fileNames, mergeSettings, parseConfig, parseSettings, Settings } from './config';
 import { fetchSettings } from './https-loader';
+import { addPath, pathKey } from './path-identity';
 
 export interface LoadTrace {
     files: Set<string>;
@@ -31,7 +32,9 @@ async function read(file: string): Promise<string> {
     catch (error) { throw new ConfigError(file, `Cannot read file (${(error as NodeJS.ErrnoException).code ?? 'I/O error'})`); }
 }
 
+/** Resolve real targets without turning a comparison key into an I/O path. */
 export async function canonical(file: string): Promise<string> {
+    file = path.resolve(file);
     let result: string;
     try { result = await fs.realpath(file); }
     catch (error) {
@@ -39,7 +42,7 @@ export async function canonical(file: string): Promise<string> {
         const parent = path.dirname(file);
         result = parent === file ? file : path.join(await canonical(parent), path.basename(file));
     }
-    return process.platform === 'win32' ? result.toLowerCase() : result;
+    return result;
 }
 
 export function resolveReference(reference: string, base: string): { kind: 'url' | 'file'; value: string } {
@@ -60,7 +63,8 @@ export async function loadConfig(folder: string, output: string, trace = newTrac
     let directory = start;
     let settings = emptySettings();
     let local = false;
-    const add = (file: string) => { trace.files.add(file); options.onDependency?.(trace.files); };
+    // Register synchronously, before any failing/awaited filesystem operation.
+    const add = (file: string) => { addPath(trace.files, file); options.onDependency?.(trace.files); };
     while (true) {
         if (options.signal?.aborted) { throw new ConfigError(directory, 'Read cancelled'); }
         const candidates = fileNames.map(name => path.join(directory, '.vscode', name));
@@ -86,7 +90,7 @@ export async function loadConfig(folder: string, output: string, trace = newTrac
                         add(reference.value); // Keep missing/failed references watched for recovery.
                         const resolved = await canonical(reference.value);
                         add(resolved);
-                        if (resolved === await canonical(output)) { throw new ConfigError(reference.value, 'extends cannot refer to the output settings file'); }
+                        if (pathKey(resolved) === pathKey(await canonical(output))) { throw new ConfigError(reference.value, 'extends cannot refer to the output settings file'); }
                         text = await read(reference.value);
                     }
                     current = mergeSettings(current, parseSettings(text, reference.value));

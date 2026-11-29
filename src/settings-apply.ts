@@ -10,7 +10,7 @@ export interface SettingsTarget {
     pendingEdits?(): boolean;
     registered(key: string): boolean;
     workspaceValue(key: string): unknown;
-    update(key: string, value: unknown): PromiseLike<void>;
+    update(key: string, value: unknown, expected?: unknown): PromiseLike<void>;
 }
 export class ApplyError extends Error {
     constructor(public readonly key: string, public readonly restored: string[], public readonly unrestored: string[], cause: unknown) {
@@ -41,7 +41,7 @@ export async function applySettings(settings: Settings, target: SettingsTarget, 
             if (!equivalent(target.workspaceValue(entry.key), entry.before)) { throw new Error('Workspace value changed concurrently'); }
             // Include the attempted key: an API may reject after a partial write.
             written.push(entry);
-            await target.update(entry.key, entry.after);
+            await target.update(entry.key, entry.after, entry.before);
             if (!equivalent(target.workspaceValue(entry.key), entry.after)) { throw new Error('Applied value could not be verified'); }
         }
     } catch (error) {
@@ -54,7 +54,7 @@ export async function applySettings(settings: Settings, target: SettingsTarget, 
             try {
                 await target.preflight();
                 if (!equivalent(target.workspaceValue(entry.key), entry.after)) { throw new Error('Workspace value changed during rollback'); }
-                await target.update(entry.key, entry.before);
+                await target.update(entry.key, entry.before, entry.after);
                 if (!equivalent(target.workspaceValue(entry.key), entry.before)) { throw new Error('Rollback value mismatch'); }
                 restored.push(entry.key);
             } catch { unrestored.push(entry.key); }

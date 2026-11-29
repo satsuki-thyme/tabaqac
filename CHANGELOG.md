@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 2026-11-29
+
+- Reuse one watcher for Windows paths that differ only in case. Preserve the spelling used for file access, missing references, and distinct link targets.
+- Fix Windows integration test startup and workspace-path checks. Capture per-test outputs and verify directory links, nested settings with Undo, and user file associations in the real editor.
+
 ## 0.1.0 — development, 2026-11-11
 
 Independent tabaqac development identity; requested publisher `satsuki-thyme` remains unverified.
@@ -11,6 +16,14 @@ Independent tabaqac development identity; requested publisher `satsuki-thyme` re
 - Awaited workspace writes, preflight, best-effort rollback, conflict blocking, reload command, watched dependencies and serialized jobs.
 - Local schema and language associations, fixed failure propagation, isolated test runner and deterministic legacy fixtures.
 - Original MIT license preserved; automatic Marketplace publishing removed from the workflow.
+
+Stage 4 corrections (2026-11-11):
+
+- Preserve comments inside ordinary object/array settings and nested language values while retaining replacement semantics.
+- Check observed disk changes and expected values around local edits; do not save an observed concurrent user edit.
+- Handle response errors while draining failed or redirected HTTPS responses.
+- Expand isolated host scenarios and retain failure evidence, including an explicit intentional-assertion marker.
+- Exclude development test/verification reports from planned packaging.
 
 Not released. Real-host acceptance, output-comment acceptance, formal publisher verification and packaging remain open. See MGMT.md.
 

@@ -1,12 +1,16 @@
 # tabaqac 開発管理記録
 
-更新日：2026-11-11（Asia/Tokyo）。方式：IDAD。
+更新日 2026-11-29（Asia/Tokyo）。開発方式はIDAD。
 
 ## 現在地
 
-工程3Aの中核実装と自動試験を実施。工程3Bの正式publisher/配布設定の確定と工程4の実VS Code受入は未完了。通常環境へ導入できると判定した状態ではない。
+2026-11-29、現行の tabaqac に旧作業フォルダの Windows 修正を取り込んだ。工程4は継続。単体126件と、隔離した VS Code 1.90.0／1.148.0 の通常統合56件が合格した。意図したアサート失敗も両版で1件ずつ外側の終了コード1まで伝わった。実装と正本試験はローカルコミット 86af82f。
 
-対象：Dropbox `/www/studio/tabaqac`。GitHubの `satsuki-thyme/tabaqac` へは反映していない。起点は `main` / `bbc25d0a0316f1976414fdf87e51a036954bc36c`。コミット・push・PR・Marketplace操作・通常環境へのインストールは実施しない。
+旧フォルダとの比較では、前回の現行54ファイル中49件が同一、5件に差があり、旧側にパス識別と回帰試験の2ファイルがあった。製品・ビルド・パーサーなど33件が旧検証時のハッシュと一致した。旧T04/T05/T09/T15/T16/T21等の証拠を引き継いだ。再開時には下記の最新判定を参照する。 [引き継ぎの照合](test-results/stage4-resume-2026-11-29/carry-forward.json)・[正本の実行結果](test-results/stage4-resume-2026-11-29/summary.json)
+
+実ホストで自己参照リンク、入れ子編集とUndo、HTTPS切断・タイムアウト、保存中の競合と復旧、旧スキーマと任意名の参照を検証した。既存5 fixtureは固定データで期待値に一致し、可変URLをそのまま使う最深階層では今回の取得内容が旧期待と食い違った。親設定の確認待ちに再読み込みしたとき、1.148.0で同じ質問の再表示を実証した。1.90.0では回答ボタンの操作を確認できていない。 [要件別の結果と残り](STAGE4_TEST_RESULTS.md)
+
+保存はローカルの Dropbox 同期フォルダで読み戻し確認。通常環境への導入、正式VSIX、GitHub反映、公開は対象外。publisher権限は引き続き保留。
 
 ## 確定事項と前提
 
@@ -21,7 +25,7 @@
 
 設計書：[工程2 要件・設計 2026-11-10](https://chatgpt.com/library?file_id=libfile_b03d904a9d1881918217b5c5533aaa72&account_id=personal)。設計書のD1/D2未確定という作成時の状態は、上のユーザー採用回答で更新された。プロジェクト指示書、hope、IDADと共通索引を参照した。指定の `/ai/ChatGPT/etc/sources.md` を取得できなかったため `/ai/etc/sources.md` を代用した。
 
-## 実装
+## 工程3の実装（工程4の修正は末尾）
 
 | 領域 | 内容 |
 |---|---|
@@ -38,7 +42,7 @@
 
 技術上の補足：既存言語ブロックを `WorkspaceConfiguration.update('[言語]', object)` だけで置換すると内部コメントを失うため、既存ブロックは局所的な `WorkspaceEdit` とawaitしたsaveへ変更した。通常キーは設定APIを維持する。出力全体をJSON.stringifyで作り直していない。未保存/観測した同時変更は自動保存せず、未復旧として報告する。ただし複数キー更新や外部編集を完全に不可分にする保証はない。通常のobject値を丸ごと置換する場合の内部コメント、実VS Codeの保存イベントは受入で別途確認する。
 
-## 実施した検証
+## 工程3で実施した検証
 
 環境：Linux、Node.js 24.22.1、npm 11.9.0、既存lockのTypeScript 5.4.5 / VS Code型1.90.0。実行時jsonc-parser 3.3.1を固定。既存のlocked依存は一括更新していない。
 
@@ -58,7 +62,7 @@ URL試験用 `src/test/fixtures/remote-settings.json` は [kalimahapps/configs�
 
 検証ログは `STAGE3_TEST_RESULTS.md`。保存後の原本・更新版・バックアップ照合は `SAVE_VERIFICATION_STAGE3_2026-11-11.json` で確認する。
 
-## 受入に残る項目
+## 工程3終了時の残り（工程4の最新状況は末尾）
 
 83件の合格を工程2のT01〜T34すべての合格へ読み替えない。
 
@@ -73,20 +77,13 @@ URL試験用 `src/test/fixtures/remote-settings.json` は [kalimahapps/configs�
 
 ## 次工程
 
-1. 工程4：隔離したWindows/Desktop VS Code 1.90.0と現行安定版で読み込み〜設定適用〜編集支援を確認し、問題があれば実装修正。publisher権限を必要としない開発ホスト検証は先に進められる。
-2. P1/工程3B：認証済みMarketplace管理画面で `satsuki-thyme` の正確なpublisher IDと利用権限を確認。GitHub名だけで利用可とはしない。登録・権限変更・公開は別の明示指示がある場合に行う。
-3. P1および受入が整った後：vsceの採用版を確認・dev依存へ固定し、package保留を解除。VSIX内容と隔離起動を確認。通常環境への導入、GitHub反映、公開は引き続き別指示。
-4. 工程5/6：README/検証記録を実受入結果に合わせ、未完了を解消して最終判定。
+工程4の残りは [受入手順](STAGE4_ACCEPTANCE.md) 冒頭と [検証記録](STAGE4_TEST_RESULTS.md) の最新表に従う。隔離Windowsの実機操作を使い、未判定の条件を個別に確認する。モデル／モードは標準以上の推論を推奨する。
 
-推奨：利用可能な高性能モデルのWorkモード。工程4はGUIの動く隔離テスト環境が必要。
-
-実行用プロンプト：
-
-> tabaqacのMGMT.md、工程2設計書、工程3の保存検証記録と最新ソースを確認し、工程4の検証・必要な修正を進めてください。隔離したVS CodeでJSONC、ファイル優先順位、継承、監視、元拡張との競合、コメント保持（言語ブロックと通常object値の内部を含む）、未保存編集・同時変更、失敗時保全、補完と診断を確認してください。1.90.0と現行安定版を区別して報告し、未実行を合格扱いにしないでください。publisher権限は未確認として、それに依存しない検証を進めてください。GitHubへの反映、通常環境へのインストール、公開は行わないでください。既存ファイルを更新するときは改名バックアップと独立読戻しを行ってください。
+引き継ぎ指示「最新の工程4判定に従い、残っている通知・画面操作と元拡張の状態を必要な条件に絞って検証してください。T01は可変URLと固定コミットの結果を分け、入力や期待値を変更せず扱ってください。通常環境への導入・正式VSIX・公開は保留のまま、残項目の証拠と管理記録を更新してください。」
 
 ## 保存と復旧
 
-既存ファイルは、検証済み更新版を用意した後で同じディレクトリの `.backup-2026-11-11-NN` 名に改名して保全し、元の名前で新規作成する。バックアップを削除しない。原本・変更一覧・保存先・読戻しハッシュは保存検証JSONに記録する。
+既存ファイルは、検証済み更新版を用意した後で同じディレクトリの `.backup-YYYY-MM-DD-NN` 名（作成日・未使用連番）に改名して保全し、元の名前で新規作成する。バックアップを削除しない。原本・変更一覧・保存先・読戻しハッシュは保存検証JSONに記録する。
 
 復旧する場合は、更新版を別名で保全して元のパスが空であることを確認してから該当backupを元名へ戻す。既存パスを上書きしない。新規追加ファイルを除去する場合は別途範囲確認を行う。
 
@@ -97,3 +94,46 @@ URL試験用 `src/test/fixtures/remote-settings.json` は [kalimahapps/configs�
 - [VS Code Configuration API](https://code.visualstudio.com/api/references/vscode-api#WorkspaceConfiguration)
 - [VS Code 1.90.0 configurationEditing.ts](https://github.com/microsoft/vscode/blob/1.90.0/src/vs/workbench/services/configuration/common/configurationEditing.ts)
 - [VS Code 1.90.0 extHostConfiguration.ts](https://github.com/microsoft/vscode/blob/1.90.0/src/vs/workbench/api/common/extHostConfiguration.ts)
+
+## 工程4の検証・修正（2026-11-11）
+
+現状照合：Dropboxの正規67ファイルと既存backup14ファイル、計81ファイルを取得または最新Content Hashで照合し、工程3保存記録の33更新版が一致した。`.git`の完全な作業ツリー状態は取得していない。指定索引は今回も取得できず、共通 `/ai/etc/sources.md` を代用。工程2・3記録、IDAD、要望、指示書を参照した。
+
+修正：
+
+1. `src/jsonc-edit.ts` を追加し、通常object/arrayと入れ子の言語設定のコメントを保持する局所編集を実装。値の置換・言語ブロックのキー単位マージという意味は変更しない。削除した値内のコメントは付近に残る場合がある。特殊キー、重複キー、BOM/CRLFも試験。
+2. `language-edit.ts` / `settings-apply.ts` / `settings-merger.ts` で、書込直前の期待値、開いた文書とディスク、非同期検査中の版・本文変化を検査。観測した同時変更を保存しない。既存のscalarと出力新規作成はWorkspaceConfiguration APIを維持。複数キー/外部ファイル書込を不可分にする保証はない。
+3. `https-loader.ts` で、404やredirect応答の本文を読み捨てる際にもerror/abortedを受け止める。修正前に未処理errorによるexit 1を再現し、回帰試験を追加。
+4. 実ホストrunnerをfolder/workspace/emptyへ拡張し、失敗時の隔離profile/workspace/logsを保全。故障注入の到達マーカーとhost-results.jsonを追加。テスト未起動のexit 1をassert故障検出合格とみなさない。
+5. README/CHANGELOG、配布除外を実態へ整合。manifest/lock/schema/tsconfig/LICENSE/workflowは今回変更しない。
+
+検証：
+
+- 更新前83件、更新後114件の単体/模擬API試験が合格。既存5fixtureの期待値は未変更。
+- 意図的な不一致はMocha失敗・exit 1に伝播。実ホスト側の故障注入は未実行。
+- JSON Language Service 5.3.11 / 6.0.0-next.4を作業用に分離し、各18件の直接schema検証が合格。VS Codeの言語関連付け・実際の設定schema・GUI診断の合格ではない。製品依存には追加していない。
+- Microsoft配布サービスから1.90.0と当時のstable=1.145.3を取得。両方が画面初期化で停止し試験本体未実行。Windowsも未実行。
+- 実HTTPSの固定GitHub URLは、このNode実行環境で取得失敗。成功する外部URL経路とWindows固有挙動は受入待ち。
+- compile成功、バックアップのTypeScript探索除外、LICENSEと依存固定を確認。VSIX内部検証は未実施。
+
+保存と独立読戻しは `SAVE_VERIFICATION_STAGE4_2026-11-11.json` を証拠とする。全体判定は **工程4継続・実機確認待ち**。publisher権限確認、GitHub反映、通常環境へのインストール、公開は行っていない。
+
+## 2026-11-12の再開確認
+
+判定：**工程4未完了・隔離Windows実行環境待ち**。今回のWindows統合試験、実ホスト故障注入、GUI手動確認は未実施。拡張の不合格を検出したという意味ではない。
+
+| 確認項目 | 今回の結果 |
+|---|---|
+| 指定4文書 | MGMT.md、STAGE4_TEST_RESULTS.md、STAGE4_ACCEPTANCE.md、SAVE_VERIFICATION_STAGE4_2026-11-11.jsonを取得。取得バイトのサイズ・Dropbox Content Hashを照合 |
+| 前回の保存状態 | 保存検証JSONの更新・新規17ファイルは、現在のDropboxのサイズ・Content Hashとすべて一致。全git作業ツリーを検査したわけではない |
+| コマンド実行環境 | Linux x86_64。DISPLAYなし。Unixソケット生成はPermissionError / errno 1。これは環境の確認で、VS Code試験の失敗伝播結果ではない |
+| 操作可能なデスクトップ | computerTarget=linux。接続済みWindowsデスクトップなし。利用可能な連携からWindows実行手段も確認できなかった |
+| 今回の統合試験 | 1.90.0・実行時安定版とも未実施。今回、現行安定版の実行番号も未確認。1.145.3は前回取得時の記録 |
+| 今回の証拠 | 新しいhost-started.json / host-results.json / 故障到達マーカー / 試験出力前後はない。代替のファイルを合格証拠として生成しない |
+| 前回の試験証拠 | 単体・模擬API114件、単体の失敗伝播、直接Language Service各18件の既存記録を保持。今回の再実行結果ではない |
+| 今回の変更 | 管理記録・判定表・受入手順のみ。製品コード・テストコード・依存は変更しない。根拠のない製品修正は行わない |
+| 保存 | 今回の3文書は原本を同一ディレクトリで改名して更新。新しい保存証拠はSAVE_VERIFICATION_STAGE4_2026-11-12.json。前回の2026-11-11.jsonは履歴として維持 |
+
+指定索引 `/ai/ChatGPT/etc/sources.md` はNOT_FOUNDであり、共通 `/ai/etc/sources.md` を代用した。IDAD、要望、プロジェクト指示書、工程2設計の試験層と照合した。publisher権限は未確認。GitHub反映、通常環境へのインストール、公開は行っていない。
+
+再開には、Windowsでコマンドを実行し、隔離VS Codeの画面を操作できる実際の環境が必要。同じ環境でモデルやチャットを切り替えるだけで、この前提が満たされるとは扱わない。

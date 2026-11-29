@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-30",
+  "verifiedAt": "2026-11-29T23:36:52.818Z",
+  "scope": "Local source, evidence and document readback",
+  "remoteDropboxVerified": false,
+  "implementation": "86af82f",
+  "baseDocumentation": "43ee3f6",
+  "testedVersions": [
+    "1.90.0",
+    "1.148.0"
+  ],
+  "requirements": [
+    "T01",
+    "T18",
+    "T19",
+    "T26",
+    "T27"
+  ],
+  "priorSave": "SAVE_VERIFICATION_STAGE4_RESUME_2026-11-29.json",
+  "inventory": "test-results/stage4-2026-11-30/sha256.json",
+  "inventory_sha256": "77f60a58bec981c67a96f6ec4c46d41c2ad264b8d31d4cd51d86ca160fe1a2e1",
+  "evidenceFiles": 240,
+  "results": {
+    "T01": "External main vs legacy expectation: 4/5, pinned deepest: 52/52",
+    "T18": "実画面の確認は完了。同じ依存への回答が1回で済む期待には未達",
+    "T19": "字下げの採否は保留",
+    "T26": "両版で合格",
+    "T27": "Minimum-version suggestion UI checked. Disconnected guest visual check pending."
+  },
+  "changedAndCreated": [
+    {
+      "file": "MGMT.md",
+      "backup": "MGMT.backup-2026-11-30-01.md",
+      "original_sha256": "20c6a282aeaff0c39fa7a858ff99bceeba520d3a84067093108ebb467f63cce4",
+      "saved_sha256": "698bacce6010fcd5a37f9087de1931f1e5aacf8d5461e55d7bfead8e690689cf",
+      "size": 18335
+    },
+    {
+      "file": "STAGE4_TEST_RESULTS.md",
+      "backup": "STAGE4_TEST_RESULTS.backup-2026-11-30-01.md",
+      "original_sha256": "62117f137bb0830d7e1a77c5c07ade860371457686a0085d07bfb6e0c8b75b2e",
+      "saved_sha256": "6874da39cb3a0e3cc9307ac406b0a958ac462f4ef106b3bfbba9db7573854b6d",
+      "size": 51459
+    },
+    {
+      "file": "STAGE4_ACCEPTANCE.md",
+      "backup": "STAGE4_ACCEPTANCE.backup-2026-11-30-01.md",
+      "original_sha256": "a4462dd977ff805d178df6ce7967d911431ef6aa9f2d8394cca6f9fa49282313",
+      "saved_sha256": "7b7cf7e48d60f991b31ed6a38a1b6823d1117f623bcd1af0c95861ff877a5976",
+      "size": 14678
+    },
+    {
+      "file": "README.md",
+      "backup": "README.backup-2026-11-30-01.md",
+      "original_sha256": "2ec934d59121b66db022ed68059ececb36859884bf5fe7323ce6dae5a5b9dfb7",
+      "saved_sha256": "0be4d2f7bf00d64fc60068ba44ac72941f47278590758dfe678adba687cc4baf",
+      "size": 10911
+    }
+  ]
+}

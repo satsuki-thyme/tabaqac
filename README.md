@@ -55,7 +55,7 @@ tabaqac compares watcher and dependency paths without case on Windows and uses t
 
 HTTPS URL pathnames must end in `.json` or `.jsonc`; query strings are supported. Requests have a 15-second total timeout and follow at most five HTTPS redirects. Non-200 responses, network errors, truncated responses and HTTP URLs fail the entire read. Query values and credentials are hidden in diagnostics. URL data is refreshed by `tabaqac: Reload Settings` or an input-file reload; there is no periodic polling.
 
-When settings exist only in parents, tabaqac asks before applying them. An answered prompt applies to the same parent dependency graph for the session. Changing the graph or deleting a local configuration asks again. On VS Code 1.148.0, reloading while a prompt is open can ask the same question a second time. In that case, the settings remain unchanged until the second answer.
+When settings exist only in parents, tabaqac asks before applying them. An answered prompt applies to the same parent dependency graph for the session. Changing the graph or deleting a local configuration asks again. On VS Code 1.90.0 and 1.148.0, reloading the same configuration while the prompt is open displays the question again after the first response. Settings stay unchanged until you select Yes on the new prompt. Selecting No or dismissing the new prompt keeps the current settings.
 
 ## Applying settings and failure handling
 
@@ -67,7 +67,7 @@ Only supplied keys are updated. Existing unrelated language keys are included in
 
 Writes are awaited and serialized. If a write fails, completed changes are rolled back in reverse order when their current values still match this operation. Concurrent changes are not overwritten. Incomplete rollback is reported, and automatic retries stop until you review the settings and run the reload command. The VS Code API is not an atomic multi-key transaction.
 
-The output is not regenerated as a complete JSON document. Unit tests cover top-level, language, nested object and array comments, duplicate keys and removal. Comments belonging to removed values may remain adjacent to the edited value. A concurrent edit observed during an asynchronous guard is left unsaved for review. These checks cannot make external file writes and VS Code saves atomic. Stage 4 checked saves, Undo, concurrent edits and partial rollback on both tested Windows hosts. The acceptance record lists the remaining visual checks. Input comments are not copied to the output.
+The output is not regenerated as a complete JSON document. Unit tests cover top-level, language, nested object and array comments, duplicate keys and removal. Comments belonging to removed values may remain adjacent to the edited value. When a nested setting expands across several lines, its new properties can appear less indented than the parent and its closing brace can start in the first column. A concurrent edit observed during an asynchronous guard is left unsaved for review. These checks cannot make external file writes and VS Code saves atomic. Stage 4 checked saves, Undo, concurrent edits and partial rollback on both tested Windows hosts. The acceptance record lists the remaining visual checks. Input comments are not copied to the output.
 
 ## Migration and coexistence
 

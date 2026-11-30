@@ -161,3 +161,13 @@ READMEに利用者向けの編集支援、検証範囲、配布状況を反映�
 指定索引 `/ai/ChatGPT/etc/sources.md` はNOT_FOUNDであり、共通 `/ai/etc/sources.md` を代用した。IDAD、要望、プロジェクト指示書、工程2設計の試験層と照合した。publisher権限は未確認。GitHub反映、通常環境へのインストール、公開は行っていない。
 
 再開には、Windowsでコマンドを実行し、隔離VS Codeの画面を操作できる実際の環境が必要。同じ環境でモデルやチャットを切り替えるだけで、この前提が満たされるとは扱わない。
+
+
+## 2026-11-30 通常利用環境へのローカル導入
+
+- Windows x64 の通常版 VS Code 1.148.0 の既定プロファイルに `satsuki-thyme.tabaqac@0.1.0` を VSIX から導入した。52,537 バイトの `tabaqac-0.1.0.vsix` の SHA-256 は `D5D11BB0522F3FC789ACCB228EE80777C1B16E634F987BBC911F7BD55637021B` で、第6段階の保存検証記録と一致した。
+- 稼働中の拡張ビューで `KalimahApps.tabaqa@0.0.12` の `Disable` を選択した。導入後の CLI 一覧で新旧両方のインストールを確認した。無効化時に既存ウィンドウには `Restart Extensions` が表示された。
+- 同じ通常プロファイルの使い捨てフォルダで、ホストログに新版の起動を確認した。コメント・末尾カンマ付きの JSONC から `editor.tabSize: 7` が適用され、出力の既存コメントと `editor.wordWrap: "on"` が保持された。検証フォルダへの一時的な信頼は解除した。
+- 導入前にユーザーの settings.json・keybindings.json、tabaqac.code-workspace、リポジトリの .vscode/settings.json・.vscode/tabaqa.json の5件をコピー保全した。検証後も全5件の SHA-256 が導入前と一致した。保全先は Windows の一時フォルダ内の `tabaqac-install-9eb0fa8d-696a-42be-8a8f-8b8123ade646` で、元パスとの対応は manifest.json に記録した。
+- 実用確認は、普段のワークスペースで未保存の変更を保存し、`Developer: Reload Window` を実行する。拡張ビューで旧版が無効、新版が有効であることを確認し、`tabaqac: Reload Settings` を実行する。入力は既存の tabaqa.json のままでよい。出力先の .code-workspace または .vscode/settings.json で期待する継承値・上書き値と既存コメントを確認する。普段のワークスペースでの再起動後の適用結果はユーザー確認待ち。
+- GitHub 反映と Marketplace 公開は今回の対象外。

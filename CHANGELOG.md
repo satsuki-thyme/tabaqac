@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased — 2026-11-29
+## Unreleased
 
 - Reuse one watcher for Windows paths that differ only in case. Preserve the spelling used for file access, missing references, and distinct link targets.
 - Fix Windows integration test startup and workspace-path checks. Capture per-test outputs and verify directory links, nested settings with Undo, and user file associations in the real editor.
+
+- Apply a single response to the latest reload while a parent-settings prompt is open and its dependencies are unchanged. Prompt again when the dependencies change.
+- Match nearby indentation when inserting nested settings and align the closing braces. Preserve comments and editor Undo.
 
 ## 0.1.0 — development, 2026-11-11
 
@@ -25,7 +28,7 @@ Stage 4 corrections (2026-11-11):
 - Expand isolated host scenarios and retain failure evidence, including an explicit intentional-assertion marker.
 - Exclude development test/verification reports from planned packaging.
 
-Not released. Real-host acceptance, output-comment acceptance, formal publisher verification and packaging remain open. See MGMT.md.
+Stage 4 development acceptance is complete. The network-disconnected editor test remains unrun. Publisher verification, formal VSIX packaging, installation into a normal environment, and Marketplace publication remain on hold. See [MGMT.md](MGMT.md).
 
 ## Origin
 

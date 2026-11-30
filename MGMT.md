@@ -93,7 +93,17 @@ URL試験用 `src/test/fixtures/remote-settings.json` は [kalimahapps/configs�
 
 READMEに利用者向けの編集支援、検証範囲、配布状況を反映し、CHANGELOGに親設定の確認と局所書式の修正を記載した。[README](README.md)・[CHANGELOG](CHANGELOG.md)
 
-実回線遮断の追加確認は、隔離Windowsを利用できる時点で [手順](STAGE4_ACCEPTANCE.md) に沿って実施できる。正式publisher権限は未確認。正式VSIX作成、通常環境へのインストール、Marketplace公開は保留。
+実回線遮断の追加確認は、隔離Windowsを利用できる時点で [手順](STAGE4_ACCEPTANCE.md) に沿って実施できる。正式publisher権限は未確認。ローカル導入用VSIXの検証結果は第6段階の記録を参照。
+
+## 第6段階　ローカル導入準備（2026-11-30）
+
+**第5段階は完了。第6段階のローカル導入準備は合格。** README・CHANGELOGを実装、manifest、第4段階の最終判定と照合した。第4段階の合格結果を引き継ぎ、既存試験の一律再実行は省略した。今回の変更はパッケージ設定と文書。
+
+- 作成は Node.js 24.14.0・npm 11.9.0で `npm ci --legacy-peer-deps`、`npm run package`。`@vscode/vsce@3.6.2` を指定し、`vscode:prepublish` でコンパイルした。開発用ID `satsuki-thyme.tabaqac`、版 `0.1.0`、対応範囲 `^1.90.0` を使用。[VS Code公式のVSIX作成手順](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#packaging-extensions)
+- [tabaqac-0.1.0.vsix](tabaqac-0.1.0.vsix) は52,537バイト、27ファイル。SHA-256は `D5D11BB0522F3FC789ACCB228EE80777C1B16E634F987BBC911F7BD55637021B`。拡張本体11個のJavaScript、ルートのスキーマ、アイコン、README・CHANGELOG・MITライセンス、実行時依存 `jsonc-parser` 3.3.1のCommonJS実装とライセンスを確認した。ソース、型宣言、試験、管理記録、バックアップ、開発依存は除外。展開した依存の読み込みとJSONC解析も合格。
+- Windows x64のVS Code 1.90.0と1.148.0で、それぞれ新規のユーザーデータ・拡張ディレクトリと使い捨てのワークスペースを作成。CLIでVSIXをインストールし、一覧に開発用IDの0.1.0だけが出ること、起動時に有効化することを確認した。JSONCのコメント・末尾カンマ、ローカル `extends`、直接指定の優先を確認し、出力の既存コメントと無関係な設定を保持した。インストール先の実行時ファイルとアーカイブの内容を照合した。[CLIの隔離オプション](https://code.visualstudio.com/docs/configure/command-line)・[保存検証と結果](SAVE_VERIFICATION_STAGE6_2026-11-30.json)
+- 残課題はT27の実回線遮断下の確認、通常利用環境での導入、正式publisher権限の確認とMarketplace公開判断。通常環境へのインストールと公開はユーザー指示待ち。実回線遮断の確認は第4段階の完了条件から外した既決事項。
+- 着手時の正本は `main` の `14793dd`。ローカルの `origin/main` は `2a773d8`。履歴参照時にオブジェクト `43ee3f6` を読めず、両ブランチの祖先関係は未確認。既存の `.gitignore` 差分と未追跡の第4段階保存記録3件は作業範囲外。既存の `.vscodeignore` の第4段階資料の除外3行は配布用設定の一部として採用した。
 
 ## 保存と復旧
 

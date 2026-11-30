@@ -1,0 +1,93 @@
+{
+  "dateJst": "2026-11-30",
+  "scope": "local Dropbox sync folder",
+  "baseCommit": "14793dddd12afc762fbf4745c627c4248eea8a0e",
+  "changes": [
+    {
+      "path": "package.json",
+      "backup": "package.backup-2026-11-30-01.json",
+      "originalSha256": "15150678629B7CC5F0135251B7DA8B7C94B2CD989959DC2B81926998C6C04DD4",
+      "readBackSha256": "45B64411DA0D082936F9F05E06CC36FE0EF6CB3AAEBD04ABD2ECC33341E101C4"
+    },
+    {
+      "path": ".vscodeignore",
+      "backup": ".vscodeignore.backup-2026-11-30-01",
+      "originalSha256": "3C74EB34F43026A0A794934272C3B3184D164832942DB659AAAF705DFA41112B",
+      "readBackSha256": "8C97153238FFC9AC09F5F5F83D767CDB01C9C4446E98F8BB60EBDB82F8370105"
+    },
+    {
+      "path": "README.md",
+      "backup": "README.backup-2026-11-30-04.md",
+      "originalSha256": "F1D20C2269110C24D2070CD106BBFBE5512785A94BF9AE177AD00BAA0D8A0E85",
+      "readBackSha256": "C0D1143D2457A0420D81EA1AA82B4016A1121238BAAA961580B4125D76766EC5"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "backup": "CHANGELOG.backup-2026-11-30-02.md",
+      "originalSha256": "BAEC7597C657D41665520F47B95C0079DA98F980D5EB9CEAD5CD78BC357C1BC6",
+      "readBackSha256": "D3A4C3BD9A45745ED6B5F01B9BAD90E9926C1EF9F0AE6E44697C468D966E5731"
+    },
+    {
+      "path": "MGMT.md",
+      "backup": "MGMT.backup-2026-11-30-05.md",
+      "originalSha256": "1098BB5163AC2A682ED3517CCEA837F520FDC9A1666DF0BDDCF35266371C3719",
+      "readBackSha256": "CC26E74661062FB73C7B065C19D3F723C473B4FF924E4FBB19C3FC94789A698D"
+    }
+  ],
+  "vsix": {
+    "path": "tabaqac-0.1.0.vsix",
+    "sha256": "D5D11BB0522F3FC789ACCB228EE80777C1B16E634F987BBC911F7BD55637021B",
+    "bytes": 52537,
+    "entries": [
+      "[Content_Types].xml",
+      "extension.vsixmanifest",
+      "extension/changelog.md",
+      "extension/dist/config-loader.js",
+      "extension/dist/config.js",
+      "extension/dist/extension.js",
+      "extension/dist/https-loader.js",
+      "extension/dist/jsonc-edit.js",
+      "extension/dist/language-edit.js",
+      "extension/dist/path-identity.js",
+      "extension/dist/reload-queue.js",
+      "extension/dist/settings-apply.js",
+      "extension/dist/settings-merger.js",
+      "extension/dist/watch-plan.js",
+      "extension/LICENSE.txt",
+      "extension/logo.png",
+      "extension/node_modules/jsonc-parser/lib/umd/impl/edit.js",
+      "extension/node_modules/jsonc-parser/lib/umd/impl/format.js",
+      "extension/node_modules/jsonc-parser/lib/umd/impl/parser.js",
+      "extension/node_modules/jsonc-parser/lib/umd/impl/scanner.js",
+      "extension/node_modules/jsonc-parser/lib/umd/impl/string-intern.js",
+      "extension/node_modules/jsonc-parser/lib/umd/main.js",
+      "extension/node_modules/jsonc-parser/LICENSE.md",
+      "extension/node_modules/jsonc-parser/package.json",
+      "extension/package.json",
+      "extension/readme.md",
+      "extension/schema.json"
+    ]
+  },
+  "smoke": [
+    {
+      "vscode": "1.90.0",
+      "vscodeCommit": "89de5a8d4d6205e5b11647eb6a74844ca23d2573",
+      "extension": "satsuki-thyme.tabaqac@0.1.0",
+      "activation": [
+        "2026-11-30 11:22:06.064 [info] ExtensionService#_doActivateExtension satsuki-thyme.tabaqac, startup: false, activationEvent: 'onStartupFinished'"
+      ],
+      "settings": "{ // retain this comment\r\n\"files.trimTrailingWhitespace\": true,\r\n\"editor.tabSize\": 7,\r\n\"editor.insertSpaces\": false\r\n}",
+      "installedRuntimeMatchesArchive": true
+    },
+    {
+      "vscode": "1.148.0",
+      "vscodeCommit": "661626d0e72f97806550790a98fb87116c9db825",
+      "extension": "satsuki-thyme.tabaqac@0.1.0",
+      "activation": [
+        "2026-11-30 11:22:39.062 [info] ExtensionService#_doActivateExtension satsuki-thyme.tabaqac, startup: false, activationEvent: 'onStartupFinished'"
+      ],
+      "settings": "{ // retain this comment\r\n\"files.trimTrailingWhitespace\": true,\r\n\"editor.tabSize\": 7,\r\n\"editor.insertSpaces\": false\r\n}",
+      "installedRuntimeMatchesArchive": true
+    }
+  ]
+}

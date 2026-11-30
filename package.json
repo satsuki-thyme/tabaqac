@@ -46,7 +46,7 @@
   "scripts": {
     "compile": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
     "coverage": "c8 --clean npm run test",
-    "package": "node -e \"throw new Error('Packaging deferred: publisher rights and stage 4 acceptance remain unverified. See MGMT.md.')\"",
+    "package": "npm exec --yes --package=@vscode/vsce@3.6.2 -- vsce package",
     "pretest": "npm run compile",
     "test": "mocha --ui tdd \"dist/test/unit/**/*.test.js\"",
     "vscode:prepublish": "npm run compile",

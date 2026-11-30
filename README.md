@@ -2,7 +2,7 @@
 
 An independent fork of [kalimahapps/tabaqa](https://github.com/kalimahapps/tabaqa), providing inherited VS Code settings with JSONC input.
 
-**Development version 0.1.0.** Stage 4 development acceptance is complete. The development manifest uses `satsuki-thyme.tabaqac`. Marketplace publisher rights are unverified, and formal VSIX packaging, installation into a normal environment, and Marketplace publication are on hold. See [MGMT.md](MGMT.md).
+**Development version 0.1.0.** Stage 4 development acceptance is complete. The development manifest uses `satsuki-thyme.tabaqac`. The manifest publisher is an unverified Marketplace identity. A VSIX for local installation can be built from this source.
 
 ## Configuration files
 
@@ -92,7 +92,7 @@ The failure-signal check deliberately runs a mismatching assertion in a separate
 
 On November 30, 2026, the Windows follow-up passed 133 unit and simulated-host tests and 54 real-host tests across VS Code 1.90.0 and 1.148.0. The earlier empty-window and deliberate real-host failure checks passed on both versions. The three discovered filenames were accepted using real-editor checks with schema downloading disabled and integrity checks on the prepared kit. Operation with the Windows guest disconnected from the network remains untested. See [the stage 4 results](STAGE4_TEST_RESULTS.md).
 
-`jsonc-parser` 3.3.1 is a fixed production dependency. CommonJS and VS Code `^1.90.0` are retained. `npm run package` is intentionally gated pending publisher verification and the decision to package. The workflow only builds/tests; there is no publishing job. Existing-file backups are excluded from TypeScript, test discovery, normal Git additions, and the planned VSIX contents; retain the backups.
+`jsonc-parser` 3.3.1 is a fixed production dependency. CommonJS and VS Code `^1.90.0` are retained. To build a local VSIX with Node.js 20 or later, run `npm ci --legacy-peer-deps` followed by `npm run package`. This runs the pinned VS Code packaging tool and compiles the extension. To try it in isolation, run `code --user-data-dir <empty-profile-dir> --extensions-dir <empty-extensions-dir> --install-extension tabaqac-0.1.0.vsix`, then use the same directory flags to open a test workspace. The workflow only builds/tests; there is no publishing job. Existing-file backups are excluded from TypeScript, test discovery, normal Git additions, and the planned VSIX contents; retain the backups.
 
 ## Origin and license
 

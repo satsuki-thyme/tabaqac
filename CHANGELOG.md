@@ -28,7 +28,7 @@ Stage 4 corrections (2026-11-11):
 - Expand isolated host scenarios and retain failure evidence, including an explicit intentional-assertion marker.
 - Exclude development test/verification reports from planned packaging.
 
-Stage 4 development acceptance is complete. The network-disconnected editor test remains unrun. Publisher verification, formal VSIX packaging, installation into a normal environment, and Marketplace publication remain on hold. See [MGMT.md](MGMT.md).
+Stage 4 development acceptance is complete. The network-disconnected editor test remains unrun. Added a pinned VSIX build for local installation. Marketplace publisher rights remain unverified.
 
 ## Origin
 

@@ -59,6 +59,24 @@ suite('Composite settings comments and replacement semantics', () => {
         assert.ok(after.startsWith('\uFEFF'));
         assert.ok(!after.replace(/\r\n/g,'').includes('\n'));
     });
+    for (const unit of ['  ', '    ', '\t']) {
+        test(`nested insertions use the document indentation ${JSON.stringify(unit)}`, () => {
+            const before = [
+                '{', unit + '"settings": {', unit.repeat(2) + '"value": {',
+                unit.repeat(3) + '"actions": {/*keep*/ "one": true},',
+                unit.repeat(3) + '"rulers": [80]', unit.repeat(2) + '},',
+                unit.repeat(2) + '"other": 1', unit + '}', '}',
+            ].join('\r\n');
+            const value = {actions: {one: true, two: false}, rulers: [80, 100]};
+            const after = check(before, value, {settings: {value, other: 1}}, true);
+            const lines = after.split('\r\n');
+            assert.ok(lines.includes(unit.repeat(4) + '"two": false'), after);
+            assert.ok(lines.includes(unit.repeat(3) + '},'), after);
+            assert.ok(lines.includes(unit.repeat(4) + '100'), after);
+            assert.ok(lines.includes(unit.repeat(3) + ']'), after);
+            assert.ok(lines.includes(unit.repeat(2) + '"other": 1'), after);
+        });
+    }
     test('workspace edits preserve folders, launch and sibling settings', () => {
         check('{"folders":[{"path":"one"}],"settings":{"value":{"a":1/*keep*/},"other":2},"launch":{}}',
             {a:2},{folders:[{path:'one'}],settings:{value:{a:2},other:2},launch:{}},true);

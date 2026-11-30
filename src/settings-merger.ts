@@ -144,7 +144,7 @@ export class SettingsMerger implements vscode.Disposable {
                     this.consentKey = key;
                     this.consent = false;
                     const answer = await vscode.window.showInformationMessage('tabaqac settings were found only in parent folders. Apply them to this workspace?', 'Yes', 'No');
-                    if (!current()) { this.consentKey = undefined; return; }
+                    // The queued load checks its own dependency key before reusing this answer.
                     this.consent = answer === 'Yes';
                 }
                 if (!this.consent) { return; }

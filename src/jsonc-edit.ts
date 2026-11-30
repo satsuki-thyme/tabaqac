@@ -14,7 +14,14 @@ function trivia(text: string): string {
     return applyEdits(text, edits);
 }
 
-function rewrite(text: string, node: Node, value: unknown, eol: string): string {
+function lineIndent(text: string, offset: number): string {
+    const start = Math.max(text.lastIndexOf('\n', offset - 1), text.lastIndexOf('\r', offset - 1)) + 1;
+    return /^[\t ]*/.exec(text.slice(start, offset))![0];
+}
+
+type Formatting = { insertSpaces: boolean; tabSize: number; eol: string };
+
+function rewrite(text: string, node: Node, value: unknown, formattingOptions: Formatting): string {
     const original = text.slice(node.offset, node.offset + node.length);
     if (equivalent(getNodeValue(node), value)) { return original; }
     if ((node.type === 'object' && isObject(value)) || (node.type === 'array' && Array.isArray(value))) {
@@ -42,28 +49,33 @@ function rewrite(text: string, node: Node, value: unknown, eol: string): string 
                 // JSONC follows JSON's last duplicate key wins rule. Do not edit an ineffective earlier occurrence.
                 const childValue = object ? child.children![1] : child;
                 const next = (value as Record<string | number, unknown>)[key];
-                const content = rewrite(text, childValue, next, eol);
+                const content = rewrite(text, childValue, next, formattingOptions);
                 if (content !== text.slice(childValue.offset, childValue.offset + childValue.length)) {
                     edits.push({ offset: childValue.offset - node.offset, length: childValue.length, content });
                 }
             }
         }
         let updated = applyEdits(original, edits);
-        const options = { formattingOptions: { insertSpaces: true, tabSize: 2, eol } };
+        // The formatter takes its base indentation from the first line of the fragment.
+        const indent = lineIndent(text, node.offset);
+        const insert = (path: (string | number)[], item: unknown) => {
+            const fragment = indent + updated;
+            updated = applyEdits(fragment, modify(fragment, path, item, { formattingOptions })).slice(indent.length);
+        };
         if (object) {
             for (const key of Object.keys(value as object)) {
-                if (!seen.has(key)) { updated = applyEdits(updated, modify(updated, [key], (value as Record<string, unknown>)[key], options)); }
+                if (!seen.has(key)) { insert([key], (value as Record<string, unknown>)[key]); }
             }
         } else {
             for (let index = children.length; index < (value as unknown[]).length; index++) {
-                updated = applyEdits(updated, modify(updated, [-1], (value as unknown[])[index], options));
+                insert([-1], (value as unknown[])[index]);
             }
         }
         return updated;
     }
     // A type change can discard a whole subtree. Retain its comments next to the new value.
     const retained = trivia(original);
-    return `${retained.trim() ? retained + eol : ''}${JSON.stringify(value)}`;
+    return `${retained.trim() ? retained + formattingOptions.eol : ''}${JSON.stringify(value)}`;
 }
 
 /** Text is patched recursively; resulting ordinary object/array values still replace, never merge. */
@@ -77,7 +89,12 @@ export function editSettingValue(text: string, key: string, value: unknown, work
     const nextSettings = Object.assign(Object.create(null), values ?? {});
     if (value === undefined) { delete nextSettings[key]; } else { nextSettings[key] = value; }
     const nextRoot = workspaceFile ? Object.assign(Object.create(null), rootValue, { settings: nextSettings }) : nextSettings;
-    const updated = bom + body.slice(0, root.offset) + rewrite(body, root, nextRoot, text.includes('\r\n') ? '\r\n' : '\n') + body.slice(root.offset + root.length);
+    const rootIndent = lineIndent(body, root.offset);
+    const propertyIndent = root.children?.map(child => lineIndent(body, child.offset))
+        .find(indent => indent.startsWith(rootIndent) && indent.length > rootIndent.length);
+    const unit = propertyIndent?.slice(rootIndent.length) ?? '  ';
+    const formattingOptions = { insertSpaces: !unit.includes('\t'), tabSize: unit.length, eol: text.includes('\r\n') ? '\r\n' : '\n' };
+    const updated = bom + body.slice(0, root.offset) + rewrite(body, root, nextRoot, formattingOptions) + body.slice(root.offset + root.length);
     if (!equivalent(parseObject(updated, 'edited output'), nextRoot)) { throw new Error('JSONC edit did not produce the planned settings'); }
     return updated;
 }

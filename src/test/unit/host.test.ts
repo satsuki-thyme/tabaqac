@@ -91,6 +91,54 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
     for(const choice of ['No',undefined]){
         test(`parent consent ${choice??'dismiss'} makes no writes`,async()=>{answer=choice;await merger.start();await merger.reload();assert.equal(writes,0);assert.equal(prompts,1);});
     }
+    for (const choice of ['Yes', 'No', undefined]) {
+        test(`pending parent consent ${choice ?? 'dismiss'} survives a reload of the same dependency`, async () => {
+            const notify = mock.window.showInformationMessage;
+            let respond!: (value: string | undefined) => void;
+            mock.window.showInformationMessage = () => {
+                prompts++;
+                return new Promise(resolve => { respond = resolve; });
+            };
+            try {
+                const initial = merger.start();
+                await until(() => prompts === 1);
+                write('.vscode/tabaqa.json', '{"root":true,"settings":{"editor.fontSize":18}}');
+                const reload = merger.reload();
+                // Allow any unexpected second notification to complete so the assertion can report it.
+                mock.window.showInformationMessage = notify;
+                respond(choice);
+                await Promise.all([initial, reload]);
+                assert.equal(prompts, 1);
+                assert.equal(writes, choice === 'Yes' ? 1 : 0);
+                assert.equal(values()['editor.fontSize'], choice === 'Yes' ? 18 : undefined);
+            } finally {
+                mock.window.showInformationMessage = notify;
+            }
+        });
+    }
+    test('an answer for a superseded parent reference does not authorize its replacement', async () => {
+        const notify = mock.window.showInformationMessage;
+        const responses: Array<(value: string) => void> = [];
+        mock.window.showInformationMessage = () => new Promise(resolve => { responses.push(resolve); });
+        write('base-a.json', '{"editor.fontSize":18}');
+        write('base-b.json', '{"editor.fontSize":22}');
+        write('.vscode/tabaqa.json', '{"root":true,"extends":"../base-a.json"}');
+        try {
+            const initial = merger.start();
+            await until(() => responses.length === 1);
+            write('.vscode/tabaqa.json', '{"root":true,"extends":"../base-b.json"}');
+            const reload = merger.reload();
+            responses[0]('Yes');
+            await until(() => responses.length === 2);
+            assert.equal(writes, 0);
+            responses[1]('Yes');
+            await Promise.all([initial, reload]);
+            assert.equal(writes, 1);
+            assert.equal(values()['editor.fontSize'], 22);
+        } finally {
+            mock.window.showInformationMessage = notify;
+        }
+    });
     test('new parent dependency asks again; removing local config asks again',async()=>{
         await merger.start();assert.equal(prompts,1);
         write('.vscode/tabaqac.jsonc','{"root":true,"settings":{"editor.fontSize":16}}');await merger.reload();assert.equal(prompts,2);

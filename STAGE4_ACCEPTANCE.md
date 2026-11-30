@@ -1,10 +1,10 @@
 # 工程4の隔離Windows受入手順
 
-2026-11-30更新。T01の登録キー、T18の通知、T19の書式、T26の切替、T27の最低版補完については観測記録を参照する。次に手で操作するのはT27の回線遮断試験。以下の手順1〜4は、該当する実装や条件が変わった場合の再現用。[最新の要件別判定](STAGE4_TEST_RESULTS.md)
+2026-11-30更新。第4段階の最終判定には、以下のT27の回線遮断時の実画面と、T18・T19の修正後の対象回帰結果が必要。[最新の要件別判定](STAGE4_TEST_RESULTS.md)
 
 ## T27　隔離Windowsで行う操作
 
-試験済みの開発版と専用VS Code 2版を含む転送用フォルダは `C:\Users\camellia\AppData\Local\Temp\t27-guest-uBEtf1`。フォルダを丸ごと隔離Windowsの `C:\T27` へコピーする。TEMPからなくなった場合は、検証に使ったWindows上で拡張本体ルートから `node .\test-results\stage4-2026-11-30\offline\prepare.cjs` を実行し、表示された新しいフォルダを使う。[キットの手順と期待値](test-results/stage4-2026-11-30/offline/MANUAL.md)
+修正後の開発版と専用VS Code 2版のキットを、この端末の `C:\Users\camellia\AppData\Local\Temp\t27-guest-H64Cre` に用意した。フォルダを丸ごと隔離Windowsの `C:\T27` へコピーする。TEMPが消えていた場合は、同じ版の試験用アーカイブとビルドを用意し、保存した `prepare-current.cjs` をビルドルート直下の `offline` フォルダに原手順書・ランチャー・3 fixtureと置いて実行する。[キットの手順と期待値](test-results/stage4-2026-11-30/offline/MANUAL.md)・[修正後の準備と照合](test-results/stage4-followup-2026-11-30/)
 
 1. ゲストで `C:\T27` を開き、手順書の `-VerifyOnly` を実行する。ゲストだけを外部回線から切り離し、その状態を記録する。
 2. 手順書の `-Version 1.90.0` で起動する。「ヘルプ → バージョン情報」で版を確かめる。新規プロファイルで開く3名の各タブを順に選ぶ。
@@ -20,7 +20,7 @@
 | 1.148.0 | tabaqac.json |  |  |  |  |
 | 1.148.0 | tabaqa.json |  |  |  |  |
 
-T01の4/5と固定52キー、T18の質問と出力、T19の保存・Undo、T26の確認済み切替は再実行不要。T19の字下げは保存画像で判断できる。[編集前](test-results/stage4-2026-11-30/editor/1.90.0-m5geym/T19-before.png)・[保存後](test-results/stage4-2026-11-30/editor/1.90.0-m5geym/T19-saved.png)
+T01は固定入力・固定コミットの互換性と、可変mainの取得内容の差および未登録設定の一括適用拒否を判定済み。T18は同一依存への1回答（Yes・No・閉じる）と依存切替時の再確認を確認する。T19は保存したテキストで内側のキーと閉じ括弧の字下げ、コメント、値、Undoを比較する。T26の切替は既存の合格証拠を使用する。
 
 ## 1. 実行前提
 
@@ -147,6 +147,6 @@ try {
 
 推奨環境は隔離Windowsの実画面を操作できる端末と標準以上の推論設定。
 
-> 隔離WindowsでT27の6行と回線遮断の証拠を取得したら、STAGE4_ACCEPTANCE.mdとSTAGE4_TEST_RESULTS.mdに従って判定してください。T01の可変URLと既存期待の差、T18の同じ親への再質問、T19の字下げは記録済みの結果で採否を確認してください。必要になった修正は対象条件に絞って再検証し、第4段階の可否と根拠を管理文書に記録してください。
+> 隔離WindowsでT27の6行と回線遮断の証拠を取得し、対象回帰の結果と合わせて第4段階の可否をSTAGE4_TEST_RESULTS.mdとMGMT.mdに記録してください。通常環境へのインストール、正式VSIX作成、公開は別途指示があるまで保留してください。
 
 根拠資料は [VS Codeの拡張試験手順](https://code.visualstudio.com/api/working-with-extensions/testing-extension) と [公式テストランナー](https://github.com/microsoft/vscode-test/blob/main/lib/runTest.ts)。

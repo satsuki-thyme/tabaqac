@@ -59,6 +59,10 @@ export function registerEditorAcceptance(context: EditorTestContext): void {
         };
         await context.apply({ '[javascript]': language });
         const saved = await fs.readFile(context.output(), 'utf8');
+        const lines = saved.split(/\r?\n/);
+        assert.ok(lines.includes('      "color": "#ff0000"'), saved);
+        assert.ok(lines.some(line => line.startsWith('      "source.organizeImports": "explicit"')), saved);
+        assert.equal(lines.filter(line => line.startsWith("    }")).length, 2, saved);
         assert.equal(editor.document.getText(), saved);
         assert.ok(!editor.document.isDirty);
         const values = await context.readOutput();

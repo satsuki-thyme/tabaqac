@@ -36,6 +36,19 @@
         ]
       ]
     },
+    "mergeObjects": {
+      "type": "array",
+      "description": "Exact setting keys whose object entries are combined across this file’s references and direct settings.",
+      "items": {
+        "type": "string",
+        "pattern": "^(?!\\[.*\\]$)\\S+$"
+      },
+      "examples": [
+        [
+          "highlight.regexes"
+        ]
+      ]
+    },
     "settings": {
       "type": "object",
       "$ref": "vscode://schemas/settings/workspace"

@@ -19,6 +19,11 @@ suite('JSONC input contracts', () => {
     for (const invalid of ['null','[]','{"root":1}','{"extends":""}','{"extends":false}','{"settings":null}','{"settings":[]}','{"settings":{"[js]":1}}','{"$schema":false}']) {
         test(`reject invalid type ${invalid}`, () => assert.throws(() => parseConfig(invalid, 'bad')));
     }
+    test('mergeObjects validates exact non-language setting keys', () => {
+        for (const value of [null, false, 'files.associations', [''], [' '], ['files. associations'], ['[markdown]'], [1], [{}]]) {
+            assert.throws(() => parseConfig(JSON.stringify({mergeObjects: value}), 'config.jsonc'), /config\.jsonc: mergeObjects/);
+        }
+    });
     test('optional fields, metadata, unknown fields and duplicate keys', () => {
         assertSettings(parseConfig('{}','empty').settings, {});
         const value = parseConfig('{"$schema":"old","unknown":1,"settings":{"x":1,"x":2}}','a');
@@ -160,6 +165,49 @@ suite('Discovery and inheritance', () => {
         await assert.rejects(loadConfig(root, output, newTrace(), {remote: async () => '{}'}), /later\.json: Cannot read file/);
         await write('later.json', '{"later":true}');
         assertSettings((await loadConfig(root, output, newTrace(), {remote: async () => '{}'})).settings, {later: true});
+    });
+    test('opt-in object merge preserves one shared rule and fifteen workspace rules', async () => {
+        const shared = {shared: {filter: 'md', decorations: [{color: 'green'}]}};
+        const local = Object.fromEntries(Array.from({length: 15}, (_, i) => [`local-${i}`, {color: 'blue'}]));
+        await write('.vscode/shared.jsonc', JSON.stringify({'highlight.regexes': shared, 'plain.object': {shared: 1}}));
+        await write('.vscode/local.jsonc', JSON.stringify({'highlight.regexes': local, 'plain.object': {local: 1}}));
+        const input = {root: true, extends: ['./shared.jsonc', './local.jsonc']};
+        await write('.vscode/tabaqac.jsonc', JSON.stringify({...input, mergeObjects: ['highlight.regexes', 'highlight.regexes']}));
+        const output = path.join(root, 'settings.json');
+        const loaded = await loadConfig(root, output);
+        assertSettings(loaded.settings, {'highlight.regexes': {...shared, ...local}, 'plain.object': {local: 1}});
+        assert.deepEqual(loaded.trace.warnings, []);
+        await write('.vscode/tabaqac.jsonc', JSON.stringify({...input, mergeObjects: []}));
+        assertSettings((await loadConfig(root, output)).settings, {'highlight.regexes': local, 'plain.object': {local: 1}});
+    });
+    test('opt-in uses exact keys and replaces colliding items, with direct settings highest', async () => {
+        await write('.vscode/share.json', '{"rules":{"stay":1,"changed":{"old":true},"direct":"one"},"rules.extra":{"old":1}}');
+        await write('.vscode/later.json', '{"rules":{"changed":{"new":true},"direct":"two","last":[2]},"rules.extra":{"new":1}}');
+        await write('.vscode/tabaqac.jsonc', '{"root":true,"extends":["./share.json","./later.json"],"mergeObjects":["rules"],"settings":{"rules":{"direct":3}}}');
+        const loaded = await loadConfig(root, path.join(root, 'settings.json'));
+        assertSettings(loaded.settings, {'rules': {stay:1, changed:{new:true}, direct:3, last:[2]}, 'rules.extra': {new:1}});
+    });
+    test('opt-in treats null, scalar and array as replacement boundaries', async () => {
+        await write('.vscode/first.json', '{"rules":{"old":1},"list":[1],"scalar":{"a":1},"nil":{"a":1}}');
+        await write('.vscode/second.json', '{"rules":null,"list":[2],"scalar":3,"nil":null}');
+        await write('.vscode/third.json', '{"rules":{"new":1}}');
+        await write('.vscode/tabaqac.jsonc', '{"root":true,"extends":["./first.json","./second.json","./third.json"],"mergeObjects":["rules","list","scalar","nil"]}');
+        assertSettings((await loadConfig(root, path.join(root, 'settings.json'))).settings,
+            {rules:{new:1}, list:[2], scalar:3, nil:null});
+    });
+    test('opt-in applies in its own layer while child keys and root preserve hierarchy', async () => {
+        await write('.vscode/tabaqac.jsonc', '{"root":true,"extends":["./first.json","./second.json"],"mergeObjects":["parentOnly","rules"]}');
+        await write('.vscode/first.json', '{"rules":{"parentFirst":1},"parentOnly":{"first":1}}');
+        await write('.vscode/second.json', '{"rules":{"parentSecond":2},"parentOnly":{"second":2}}');
+        const config = {extends: ['./child.json'], mergeObjects: ['rules'], settings: {rules: {direct: true}}};
+        await write('child/.vscode/tabaqac.jsonc', JSON.stringify(config));
+        await write('child/.vscode/child.json', '{"rules":{"child":1}}');
+        const folder = path.join(root, 'child');
+        const output = path.join(folder, 'settings.json');
+        const rules = {child: 1, direct: true};
+        assertSettings((await loadConfig(folder, output)).settings, {rules, parentOnly: {first: 1, second: 2}});
+        await write('child/.vscode/tabaqac.jsonc', JSON.stringify({...config, root: true}));
+        assertSettings((await loadConfig(folder, output)).settings, {rules});
     });
     test('backslashes resolve relative to declaring .vscode; absolute paths retained',()=>{
         assert.equal(resolveReference('..\\base.jsonc',path.join(root,'.vscode')).value,path.join(root,'base.jsonc'));

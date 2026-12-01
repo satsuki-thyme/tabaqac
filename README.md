@@ -2,7 +2,7 @@
 
 An independent fork of [kalimahapps/tabaqa](https://github.com/kalimahapps/tabaqa), providing inherited VS Code settings with JSONC input.
 
-**Development version 0.1.1.** Stage 4 development acceptance is complete. The development manifest uses `satsuki-thyme.tabaqac`. The manifest publisher is an unverified Marketplace identity. A VSIX for local installation can be built from this source.
+**Development version 0.1.2.** Stage 4 development acceptance is complete. The development manifest uses `satsuki-thyme.tabaqac`. The manifest publisher is an unverified Marketplace identity. A VSIX for local installation can be built from this source.
 
 ## Configuration files
 
@@ -43,7 +43,7 @@ The referenced file contains a **raw VS Code settings object**, not another taba
 }
 ```
 
-`root`, `extends`, and `settings` are optional. If present, `root` must be boolean, `settings` must be an object, and `extends` must be a nonblank string or an array of nonblank strings. Language blocks must also be objects. Unknown wrapper fields are ignored with an output-channel warning; the schema additionally flags them while editing. `$schema` is metadata and is not applied as a setting.
+`root`, `extends`, `mergeObjects`, and `settings` are optional. If present, `root` must be boolean, `settings` must be an object, and `extends` must be a nonblank string or an array of nonblank strings. Language blocks must also be objects. Unknown wrapper fields are ignored with an output-channel warning; the schema additionally flags them while editing. `$schema` is metadata and is not applied as a setting.
 
 ## Inheritance and references
 
@@ -53,7 +53,7 @@ Search starts at the first workspace folder and proceeds upwards. The selected f
 
 Use `"extends": "./common.jsonc"` for a single reference. An array may mix local paths and HTTPS URLs. References are read from top to bottom. For conflicts, later references override earlier ones, and direct `settings` override every reference in the same file. `"extends": []` adds no references. Repeated references are applied at each listed position. Declare `extends` once per configuration file. If the key appears twice, the error points to the second occurrence and suggests an array.
 
-Normal object and array values are replaced as units. Language blocks such as `[javascript]` or `[javascript][typescript]` merge their immediate setting keys. A child's legacy filename still takes precedence over a parent's new filename.
+By default, object and array values are replaced as units. Language blocks such as `[javascript]` or `[javascript][typescript]` merge their immediate setting keys. A child's legacy filename still takes precedence over a parent's new filename.
 
 Local `.json` and `.jsonc` references may be relative or absolute; relative paths are resolved from the declaring `.vscode` directory. References to the output settings file, including resolved aliases, are rejected. Referenced wrappers are not recursively expanded.
 
@@ -63,11 +63,27 @@ HTTPS URL pathnames must end in `.json` or `.jsonc`; query strings are supported
 
 When settings exist only in parents, tabaqac asks before applying them. An answered prompt applies to the same parent dependency graph for the session. Changing the graph or deleting a local configuration asks again. If the same parent dependencies are reloaded while the prompt is open, the response applies to the latest load. Selecting No or dismissing the prompt keeps the current settings.
 
+## Opt-in object merging
+
+Use `mergeObjects` in a tabaqac configuration file to combine the immediate entries of selected object settings:
+
+```jsonc
+{
+  "extends": ["./shared-highlight.jsonc", "./project-highlight.jsonc"],
+  "mergeObjects": ["highlight.regexes"],
+  "root": true,
+}
+```
+
+This keeps distinct rule names from both files. When the same rule name occurs twice, the later reference replaces that entire rule. Direct `settings` in the same file have highest priority for any rule names they specify. Nested objects and arrays inside a rule are replaced with the winning rule's value.
+
+List exact setting keys as strings with no whitespace. An empty list has the same effect as omitting the field. The list applies within the declaring configuration file, including its references and direct settings. Each parent can opt in for its own references, and the existing child-over-parent rules still apply between directories. At this layer a scalar, array or null replaces a previous object, and an object after such a replacement starts afresh. Language blocks keep their existing merge behavior.
+
 ## Applying settings and failure handling
 
 The complete input graph is parsed and validated before any setting is applied. Read failures leave the output and last successful result unchanged. Newly created, changed and deleted candidates and local references trigger a reload, including higher-priority files that did not previously exist. Old asynchronous reads cannot start a newer apply.
 
-Creation of a missing output uses `WorkspaceConfiguration.update`, explicitly targeting Workspace. Updates to existing output patch the affected JSONC settings, including scalars. They use a guarded `WorkspaceEdit` and awaited save for ordinary UTF-8 files. For files with a UTF-8 BOM, a checked file replacement preserves the BOM even if the editor holds an earlier encoding. Such writes appear as external file changes in the editor. The resulting ordinary values still replace as units; nested keys omitted from the new value are removed, not merged. Existing comments, including comments inside changed or removed subtrees, are retained. Document dirtiness, version, text, the expected value and observed disk contents are checked before editing and saving. This means `.vscode/settings.json` in a single-folder window, or the saved `.code-workspace` settings in a multi-folder window. Only the first folder supplies the configuration graph. Global settings are not written. Unsaved/unsupported workspaces, dirty output documents, invalid output JSONC, and detectable registration or permission problems block the apply.
+Creation of a missing output uses `WorkspaceConfiguration.update`, explicitly targeting Workspace. Updates to existing output patch the affected JSONC settings, including scalars. They use a guarded `WorkspaceEdit` and awaited save for ordinary UTF-8 files. For files with a UTF-8 BOM, a checked file replacement preserves the BOM even if the editor holds an earlier encoding. Such writes appear as external file changes in the editor. The resolved value of each ordinary setting replaces its current Workspace value. Object entries removed from the inputs are removed from that value, including when `mergeObjects` is used. Existing comments, including comments inside changed or removed subtrees, are retained. Document dirtiness, version, text, the expected value and observed disk contents are checked before editing and saving. This means `.vscode/settings.json` in a single-folder window, or the saved `.code-workspace` settings in a multi-folder window. Only the first folder supplies the configuration graph. Global settings are not written. Unsaved/unsupported workspaces, dirty output documents, invalid output JSONC, and detectable registration or permission problems block the apply.
 
 Only supplied keys are updated. Existing unrelated language keys are included in the merged block; values from Global are not copied wholesale. Removing an input key, or removing all inputs, does **not** delete previously applied output keys.
 
@@ -98,7 +114,7 @@ The failure-signal check deliberately runs a mismatching assertion in a separate
 
 On November 30, 2026, the Windows follow-up passed 133 unit and simulated-host tests and 54 real-host tests across VS Code 1.90.0 and 1.148.0. The earlier empty-window and deliberate real-host failure checks passed on both versions. The three discovered filenames were accepted using real-editor checks with schema downloading disabled and integrity checks on the prepared kit. Operation with the Windows guest disconnected from the network remains untested. See [the stage 4 results](STAGE4_TEST_RESULTS.md).
 
-`jsonc-parser` 3.3.1 is a fixed production dependency. CommonJS and VS Code `^1.90.0` are retained. To build a local VSIX with Node.js 20 or later, run `npm ci --legacy-peer-deps` followed by `npm run package`. This runs the pinned VS Code packaging tool and compiles the extension. To try it in isolation, run `code --user-data-dir <empty-profile-dir> --extensions-dir <empty-extensions-dir> --install-extension tabaqac-0.1.1.vsix`, then use the same directory flags to open a test workspace. The workflow only builds/tests; there is no publishing job. Existing-file backups are excluded from TypeScript, test discovery, normal Git additions, and the planned VSIX contents; retain the backups.
+`jsonc-parser` 3.3.1 is a fixed production dependency. CommonJS and VS Code `^1.90.0` are retained. To build a local VSIX with Node.js 20 or later, run `npm ci --legacy-peer-deps` followed by `npm run package`. This runs the pinned VS Code packaging tool and compiles the extension. To try it in isolation, run `code --user-data-dir <empty-profile-dir> --extensions-dir <empty-extensions-dir> --install-extension tabaqac-0.1.2.vsix`, then use the same directory flags to open a test workspace. The workflow only builds/tests; there is no publishing job. Existing-file backups are excluded from TypeScript, test discovery, normal Git additions, and the planned VSIX contents; retain the backups.
 
 ## Origin and license
 

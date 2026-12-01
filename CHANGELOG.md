@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2 — 2026-12-02
+
+- Add `mergeObjects` to combine entries of selected object settings across a configuration file’s references and direct settings. Use it for keys such as `highlight.regexes` when shared and project rules should coexist. Later definitions replace items with the same name.
+
 ## 0.1.1 — 2026-12-02
 
 - Accept an ordered array of local and HTTPS `extends` references as well as the original single string. Later references override earlier ones, and direct settings take precedence within the same file. Watch all local references and keep the last applied settings when a reference fails.

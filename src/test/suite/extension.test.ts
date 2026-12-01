@@ -224,6 +224,31 @@ if (injected) {
             await until(async () => (await readOutput())['editor.fontSize'] === 27, 'invalid dependency fixed');
         });
 
+        test('mergeObjects applies sixteen disjoint entries and removes dropped input items', async () => {
+            const common = path.join(folder, '.vscode', 'common-associations.json');
+            const work = path.join(folder, '.vscode', 'work-associations.json');
+            const shared = {'*.shared': 'plaintext'};
+            const workOnly = Object.fromEntries(Array.from({length: 15}, (_, i) => [`*.work-${i}`, 'markdown']));
+            const wrapper = {root: true, extends: ['./common-associations.json', './work-associations.json']};
+            await resetOutput('{"files.associations":{ /* keep */ "*.previous": "json" },"editor.wordWrap":"on"}');
+            await fs.writeFile(common, JSON.stringify({'files.associations': shared}));
+            await fs.writeFile(work, JSON.stringify({'files.associations': workOnly}));
+            await fs.writeFile(input, JSON.stringify({...wrapper, mergeObjects:['files.associations']}));
+            await reload();
+            assert.deepEqual(JSON.parse(JSON.stringify((await readOutput())['files.associations'])), {...shared, ...workOnly});
+            const first = await fs.readFile(output);
+            assert.ok(first.toString('utf8').includes('/* keep */'));
+            await reload();
+            assert.deepEqual(await fs.readFile(output), first);
+            await fs.writeFile(input, JSON.stringify({...wrapper, mergeObjects:[null]}));
+            await reload();
+            assert.deepEqual(await fs.readFile(output), first);
+            await fs.writeFile(input, JSON.stringify(wrapper));
+            await reload();
+            assert.deepEqual(JSON.parse(JSON.stringify((await readOutput())['files.associations'])), workOnly);
+            assert.equal((await readOutput())['editor.wordWrap'], 'on');
+        });
+
         for (const eol of ['\n', '\r\n']) {
             test(`local edits preserve ${eol.length === 2 ? 'CRLF and BOM' : 'LF'} and do not accumulate empty lines`, async () => {
                 const bom = eol.length === 2 ? '\uFEFF' : '';
@@ -313,6 +338,20 @@ if (injected) {
             await show('{"root":true,"extends":["./base.jsonc","https://example.com/editor.json",],}');
             await until(() => !vscode.languages.getDiagnostics(uri).some(d => d.severity <= vscode.DiagnosticSeverity.Warning),
                 'extends list accepted by editor schema');
+        });
+        test('bundled schema accepts mergeObjects and diagnoses invalid elements', async () => {
+            const uri = vscode.Uri.file(input);
+            const invalid = '{"root":true,"mergeObjects":[false]}';
+            await fs.writeFile(input, invalid);
+            const document = await vscode.workspace.openTextDocument(uri);
+            await vscode.window.showTextDocument(document);
+            await until(() => document.getText() === invalid &&
+                vscode.languages.getDiagnostics(uri).some(d => /string|type/i.test(d.message)), 'mergeObjects item diagnosis');
+            const valid = '{"root":true,"mergeObjects":["files.associations",],}';
+            await fs.writeFile(input, valid);
+            await until(() => document.getText() === valid &&
+                !vscode.languages.getDiagnostics(uri).some(d => d.severity <= vscode.DiagnosticSeverity.Warning),
+            'mergeObjects accepted by the editor schema');
         });
         if (scenario === 'folder') {
             registerEditorAcceptance({

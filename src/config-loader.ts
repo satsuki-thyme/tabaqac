@@ -107,13 +107,14 @@ export async function loadConfig(folder: string, output: string, trace = newTrac
                         if (pathKey(resolved) === pathKey(await canonical(output))) { throw new ConfigError(reference.value, 'extends cannot refer to the output settings file'); }
                         text = await read(reference.value);
                     }
-                    inherited = mergeSettings(parseSettings(text, reference.value), inherited);
+                    inherited = mergeSettings(parseSettings(text, reference.value), inherited, config.mergeObjects);
                 } catch (error) {
                     const detail = error instanceof ConfigError ? error.message : `${displaySource(reference.value)}: Failed to load extends`;
                     throw new ConfigError(selected, detail);
                 }
             }
-            settings = mergeSettings(settings, mergeSettings(config.settings, inherited));
+            const current = mergeSettings(config.settings, inherited, config.mergeObjects);
+            settings = mergeSettings(settings, current);
             if (config.root) { break; }
         }
         const parent = path.dirname(directory);

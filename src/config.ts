@@ -65,7 +65,13 @@ export function parseSettings(text: string, source: string): Settings {
     return settings;
 }
 
-export function parseConfig(text: string, source: string): { root: boolean; extends: string[]; settings: Settings; warnings: string[] } {
+export function parseConfig(text: string, source: string): {
+    root: boolean;
+    extends: string[];
+    mergeObjects: ReadonlySet<string>;
+    settings: Settings;
+    warnings: string[];
+} {
     const { value, tree, bom } = readObject(text, source);
     const extendsKeys = tree.children?.map(property => property.children![0]).filter(key => key.value === 'extends') ?? [];
     if (extendsKeys.length > 1) {
@@ -80,22 +86,35 @@ export function parseConfig(text: string, source: string): { root: boolean; exte
         }
         return reference;
     });
+    const mergeObjects = new Set<string>();
+    if (own(value, 'mergeObjects')) {
+        if (!Array.isArray(value.mergeObjects)) { throw new ConfigError(source, 'mergeObjects must be an array of setting keys'); }
+        for (const [index, key] of value.mergeObjects.entries()) {
+            if (typeof key !== 'string' || !key || /\s/u.test(key) || isLanguage(key)) {
+                throw new ConfigError(source, `mergeObjects[${index}] must be an exact non-language setting key without whitespace`);
+            }
+            mergeObjects.add(key);
+        }
+    }
     if (own(value, '$schema') && typeof value.$schema !== 'string') { throw new ConfigError(source, '$schema must be a string'); }
     return {
         root: value.root === true,
         extends: sources,
+        mergeObjects,
         settings: own(value, 'settings') ? validateSettings(value.settings, source) : emptySettings(),
-        warnings: Object.keys(value).filter(key => !['root', 'extends', 'settings', '$schema'].includes(key))
+        warnings: Object.keys(value).filter(key => !['root', 'extends', 'mergeObjects', 'settings', '$schema'].includes(key))
             .map(key => `${displaySource(source)}: ignored unknown field ${key}`),
     };
 }
 
-/** First argument wins; only language blocks merge their immediate setting keys. */
-export function mergeSettings(high: Settings, low: Settings): Settings {
+/** First argument wins. Language blocks and opted-in objects merge their immediate entries. */
+export function mergeSettings(high: Settings, low: Settings, mergeObjects?: ReadonlySet<string>): Settings {
     const result = Object.assign(emptySettings(), low, high);
     for (const key of Object.keys(result)) {
-        if (isLanguage(key)) {
-            result[key] = Object.assign(emptySettings(), own(low, key) ? low[key] : {}, own(high, key) ? high[key] : {});
+        const lower = own(low, key) ? low[key] : undefined;
+        const higher = own(high, key) ? high[key] : undefined;
+        if (isLanguage(key) || (mergeObjects?.has(key) && isObject(lower) && isObject(higher))) {
+            result[key] = Object.assign(emptySettings(), lower, higher);
         }
     }
     return result;

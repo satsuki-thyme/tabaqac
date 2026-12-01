@@ -1,4 +1,4 @@
-import { getNodeValue, parseTree, ParseError, printParseErrorCode } from 'jsonc-parser';
+import { getNodeValue, Node, parseTree, ParseError, printParseErrorCode } from 'jsonc-parser';
 
 export type Settings = Record<string, unknown>;
 export const fileNames = ['tabaqac.jsonc', 'tabaqac.json', 'tabaqa.json'] as const;
@@ -22,23 +22,28 @@ export class ConfigError extends Error {
     }
 }
 
-export function parseObject(text: string, source: string): Settings {
+function position(text: string, offset: number): string {
+    const lines = text.slice(0, offset).split(/\r\n|\r|\n/);
+    return `line ${lines.length}, column ${lines[lines.length - 1].length + 1}`;
+}
+
+function readObject(text: string, source: string): { value: Settings; tree: Node; bom: number } {
     const bom = text.charCodeAt(0) === 0xfeff ? 1 : 0;
     const errors: ParseError[] = [];
     const tree = parseTree(text.slice(bom), errors, {
         disallowComments: false, allowTrailingComma: true, allowEmptyContent: false,
     });
     if (errors.length || !tree) {
-        const details = errors.map(error => {
-            const prefix = text.slice(0, error.offset + bom);
-            const lines = prefix.split(/\r\n|\r|\n/);
-            return `${printParseErrorCode(error.error)} (line ${lines.length}, column ${lines[lines.length - 1].length + 1})`;
-        });
+        const details = errors.map(error => `${printParseErrorCode(error.error)} (${position(text, error.offset + bom)})`);
         throw new ConfigError(source, details.join('; ') || 'Expected an object');
     }
     const value: unknown = getNodeValue(tree);
     if (!isObject(value)) { throw new ConfigError(source, 'Expected an object, not null or an array'); }
-    return value;
+    return { value, tree, bom };
+}
+
+export function parseObject(text: string, source: string): Settings {
+    return readObject(text, source).value;
 }
 
 export function validateSettings(value: unknown, source: string): Settings {
@@ -60,16 +65,25 @@ export function parseSettings(text: string, source: string): Settings {
     return settings;
 }
 
-export function parseConfig(text: string, source: string): { root: boolean; extends?: string; settings: Settings; warnings: string[] } {
-    const value = parseObject(text, source);
-    if (own(value, 'root') && typeof value.root !== 'boolean') { throw new ConfigError(source, 'root must be boolean'); }
-    if (own(value, 'extends') && (typeof value.extends !== 'string' || !value.extends.trim())) {
-        throw new ConfigError(source, 'extends must be a nonempty string');
+export function parseConfig(text: string, source: string): { root: boolean; extends: string[]; settings: Settings; warnings: string[] } {
+    const { value, tree, bom } = readObject(text, source);
+    const extendsKeys = tree.children?.map(property => property.children![0]).filter(key => key.value === 'extends') ?? [];
+    if (extendsKeys.length > 1) {
+        throw new ConfigError(source, `Duplicate extends (${position(text, extendsKeys[1].offset + bom)}). Use a single extends array, for example "extends": ["./common.jsonc", "./editor.jsonc"]`);
     }
+    if (own(value, 'root') && typeof value.root !== 'boolean') { throw new ConfigError(source, 'root must be boolean'); }
+    const references: unknown[] = Array.isArray(value.extends) ? value.extends : own(value, 'extends') ? [value.extends] : [];
+    const sources = references.map((reference, index) => {
+        if (typeof reference !== 'string' || !reference.trim()) {
+            const name = Array.isArray(value.extends) ? `extends[${index}]` : 'extends';
+            throw new ConfigError(source, `${name} must be a nonempty string`);
+        }
+        return reference;
+    });
     if (own(value, '$schema') && typeof value.$schema !== 'string') { throw new ConfigError(source, '$schema must be a string'); }
     return {
         root: value.root === true,
-        extends: value.extends as string | undefined,
+        extends: sources,
         settings: own(value, 'settings') ? validateSettings(value.settings, source) : emptySettings(),
         warnings: Object.keys(value).filter(key => !['root', 'extends', 'settings', '$schema'].includes(key))
             .map(key => `${displaySource(source)}: ignored unknown field ${key}`),

@@ -16,17 +16,37 @@
       "default": false
     },
     "extends": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "^(?:https://[^/?#]+/[^?#]*\\.jsonc?(?:\\?[^#]*)?(?:#.*)?|(?![a-zA-Z][a-zA-Z0-9+.-]*://)[^?\\r\\n]+\\.jsonc?)$",
-      "description": "Raw settings object from a local .json/.jsonc file or HTTPS URL. Relative to this .vscode directory.",
+      "description": "One reference or an ordered list. Later references override earlier ones, and this file’s settings take priority.",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/reference"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/reference"
+          }
+        }
+      ],
       "examples": [
-        "../shared.jsonc"
+        "../shared.jsonc",
+        [
+          "./common.jsonc",
+          "./editor.jsonc"
+        ]
       ]
     },
     "settings": {
       "type": "object",
       "$ref": "vscode://schemas/settings/workspace"
+    }
+  },
+  "definitions": {
+    "reference": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:https://[^/?#]+/[^?#]*\\.jsonc?(?:\\?[^#]*)?(?:#.*)?|(?![a-zA-Z][a-zA-Z0-9+.-]*://)[^?\\r\\n]+\\.jsonc?)$",
+      "description": "Raw settings object from a local .json/.jsonc file or HTTPS URL. Relative to this .vscode directory."
     }
   }
 }

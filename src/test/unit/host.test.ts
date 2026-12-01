@@ -35,6 +35,7 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
         Range:class {constructor(readonly start:number,readonly end:number){}},
         WorkspaceEdit:class { edits:Array<{range:{start:number;end:number};text:string}>=[]; replace(_uri:unknown,range:{start:number;end:number},text:string):void{this.edits.push({range,text});} },
         ConfigurationTarget:{Workspace:2},
+        EndOfLine:{LF:1,CRLF:2},
         Uri:{file:(file:string)=>({fsPath:file,scheme:'file'})},
         RelativePattern:class {constructor(readonly baseUri:{fsPath:string},readonly pattern:string){}},
         extensions:{getExtension:()=>conflict?{isActive:false}:undefined,onDidChange:(listener:()=>void)=>{extensionChanged=listener;return disposable;}},
@@ -48,6 +49,7 @@ suite('Extension host adapter (simulated API; real host acceptance is separate)'
                 document=doc;return doc;
             },
             applyEdit:async(edit:{edits:Array<{range:{start:number;end:number};text:string}>})=>{
+                if (failAt && writes + 1 === failAt) { writes++; return false; }
                 assert.ok(document);for(const item of edit.edits){document.text=document.text.slice(0,item.range.start)+item.text+document.text.slice(item.range.end);}
                 document.version++;document.isDirty=true;return true;
             },

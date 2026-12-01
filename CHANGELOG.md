@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 — 2026-12-02
+
+- Accept an ordered array of local and HTTPS `extends` references as well as the original single string. Later references override earlier ones, and direct settings take precedence within the same file. Watch all local references and keep the last applied settings when a reference fails.
+- Report duplicate top-level `extends` keys with their location and an array example.
+- Prevent vacated lines from accumulating as objects and arrays shrink. Keep existing comments and blank lines while limiting edits to affected settings in `settings.json` and `.code-workspace` files. Use guarded editor saves for writes to existing files so scalar changes preserve the UTF-8 BOM and nearby formatting too.
+- Keep the refreshed extension icon in the local VSIX.
 
 - Reuse one watcher for Windows paths that differ only in case. Preserve the spelling used for file access, missing references, and distinct link targets.
 - Fix Windows integration test startup and workspace-path checks. Capture per-test outputs and verify directory links, nested settings with Undo, and user file associations in the real editor.

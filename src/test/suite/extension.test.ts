@@ -50,7 +50,9 @@ if (injected) {
         let folder: string, input: string, output: string;
         let globalBefore: Buffer | undefined, secondBefore: Buffer | undefined;
         const readOutput = async () => {
-            const raw = parseObject(await fs.readFile(output,'utf8'),output);
+            const text = await fs.readFile(output,'utf8');
+            if (!text) { return {}; } // The file can be briefly empty during a native editor save.
+            const raw = parseObject(text,output);
             return scenario === 'workspace' ? raw.settings as Record<string,unknown> : raw;
         };
         const resetOutput = async (settings: string) => {
@@ -58,7 +60,8 @@ if (injected) {
                 ? `{"folders":[{"path":${JSON.stringify(folder)}},{"path":${JSON.stringify(path.join(root,'second'))}}],"settings":${settings},"launch":{}}`
                 : settings;
             await fs.writeFile(output,text);
-            await until(async () => (await vscode.workspace.openTextDocument(vscode.Uri.file(output))).getText() === text,'output document catches up with disk');
+            const document = await vscode.workspace.openTextDocument(vscode.Uri.file(output));
+            await until(() => !document.isDirty && document.getText() === text, 'output document catches up with disk');
         };
         const apply = async (settings: Record<string,unknown>) => {
             await fs.writeFile(input,JSON.stringify({root:true,settings}));
@@ -164,14 +167,109 @@ if (injected) {
             await until(async()=>(await readOutput())['editor.fontSize']===19,'change reloads JSONC');
         });
         test('external extends creation and changes recover through watchers', async () => {
-            const directory=await fs.mkdtemp(path.join(root,'dependency-'));
-            const base=path.join(directory,'base.jsonc');
+            const base=path.join(root,'single-recoverable.jsonc');
             await fs.writeFile(input,JSON.stringify({root:true,extends:base}));await reload();
+            await new Promise(resolve => setTimeout(resolve, 750)); // Wait for the external native watcher to subscribe.
             await fs.writeFile(base,'{"editor.fontSize":21}');
             await until(async()=>(await readOutput())['editor.fontSize']===21,'missing dependency created');
             await fs.writeFile(base,'{"editor.fontSize":22}');
             await until(async()=>(await readOutput())['editor.fontSize']===22,'external dependency changed');
         });
+        test('multiple references recover through watchers and failures leave the prior bytes intact', async () => {
+            const one = path.join(root, 'one.jsonc');
+            const two = path.join(root, 'two.json');
+            const wrapper = {root: true, extends: ['../../one.jsonc', two], settings: {'editor.tabSize': 5}};
+            await fs.writeFile(input, JSON.stringify(wrapper));
+            await reload();
+            await fs.writeFile(two, '{"editor.fontSize":24,"editor.tabSize":3,"[javascript]":{"editor.renderWhitespace":"all"}}');
+            await fs.writeFile(one, '{/* one */"editor.fontSize":20,"editor.wordWrap":"off","[javascript]":{"editor.insertSpaces":true},}');
+            await until(async () => {
+                const values = await readOutput();
+                return values['editor.fontSize'] === 24 && values['editor.tabSize'] === 5;
+            }, 'both missing references created and applied');
+            let values = await readOutput();
+            assert.equal(values['editor.tabSize'], 5);
+            assert.equal(values['editor.wordWrap'], 'off');
+            assert.deepEqual(JSON.parse(JSON.stringify(values['[javascript]'])), {
+                'editor.insertSpaces': true, 'editor.renderWhitespace': 'all',
+            });
+            await fs.writeFile(one, '{"editor.wordWrap":"bounded"}');
+            await until(async () => (await readOutput())['editor.wordWrap'] === 'bounded', 'first reference changed');
+            await fs.writeFile(two, '{"editor.fontSize":25}');
+            await until(async () => (await readOutput())['editor.fontSize'] === 25, 'second reference changed');
+            const before = await fs.readFile(output);
+            await fs.rm(two);
+            await fs.writeFile(one, '{"editor.wordWrap":"off"}');
+            await reload();
+            assert.deepEqual(await fs.readFile(output), before);
+            await fs.writeFile(two, '{"editor.fontSize":26}');
+            await until(async () => (await readOutput())['editor.fontSize'] === 26, 'deleted reference is recreated');
+            values = await readOutput();
+            assert.equal(values['editor.wordWrap'], 'off');
+            const restored = await fs.readFile(output);
+            for (const invalid of [
+                '{"root":true,"extends":"../../one.jsonc","extends":"../../two.json","settings":{"editor.fontSize":31}}',
+                '{"root":true,"extends":["../../one.jsonc",false],"settings":{"editor.fontSize":31}}',
+                JSON.stringify({...wrapper, extends: ['../../one.jsonc', output]}),
+            ]) {
+                await fs.writeFile(input, invalid);
+                await reload();
+                assert.deepEqual(await fs.readFile(output), restored);
+            }
+            await fs.writeFile(input, JSON.stringify(wrapper));
+            await fs.writeFile(two, '{"[javascript]":null}');
+            await reload();
+            assert.deepEqual(await fs.readFile(output), restored);
+            await fs.writeFile(two, '{"editor.fontSize":27}');
+            await until(async () => (await readOutput())['editor.fontSize'] === 27, 'invalid dependency fixed');
+        });
+
+        for (const eol of ['\n', '\r\n']) {
+            test(`local edits preserve ${eol.length === 2 ? 'CRLF and BOM' : 'LF'} and do not accumulate empty lines`, async () => {
+                const bom = eol.length === 2 ? '\uFEFF' : '';
+                const workspace = scenario === 'workspace';
+                const prefix = workspace
+                    ? ['{', '  "folders": [ { "path": "workspace" }, { "path": "second" } ],', '  "settings": {']
+                    : ['{'];
+                const suffix = workspace ? ['  },', '', '  "launch": { /* keep workspace */ }', '}', ''] : ['}', ''];
+                const indent = workspace ? '    ' : '  ';
+                const initial = [
+                    '// user heading', '', '"editor.wordWrap": "on",', '"editor.fontSize": 14,',
+                    '"files.associations": {', '  "*.one": "plaintext", // keep first', '  "*.two": "json"', '},',
+                    '"editor.rulers": [', '  40,', '  60,', '  80 /* keep ruler */', '],',
+                    '"[javascript]": {', '  "editor.rulers": [', '    70,', '    90', '  ]', '}',
+                ];
+                const text = [...prefix, ...initial.map(line => line ? indent + line : ''), ...suffix].join(eol);
+                await fs.writeFile(output, bom + text);
+                await until(async () => (await vscode.workspace.openTextDocument(vscode.Uri.file(output))).getText().replace(/^\uFEFF/, '') === text,
+                    'formatted file loaded');
+                const narrow = { 'editor.fontSize': 15, 'editor.minimap.enabled': false,
+                    'files.associations': {'*.one': 'markdown'}, 'editor.rulers': [50], '[javascript]': {'editor.rulers': [72]} };
+                const wide = { 'editor.fontSize': 16, 'editor.minimap.enabled': true,
+                    'files.associations': {'*.one': 'plaintext', '*.two': 'json'}, 'editor.rulers': [40, 60, 80], '[javascript]': {'editor.rulers': [70, 90]} };
+                const blanks = (outputText: string) => outputText.split(eol).slice(0, -1).filter(line => /^[\t ]*$/.test(line)).length;
+                for (const settings of [narrow, wide, narrow, wide, narrow]) {
+                    await apply(settings);
+                    const values = await readOutput();
+                    for (const [key, value] of Object.entries(settings)) {
+                        assert.deepEqual(JSON.parse(JSON.stringify(values[key] ?? null)), value, key);
+                    }
+                    const first = await fs.readFile(output);
+                    const saved = first.toString('utf8');
+                    assert.ok(saved.startsWith(bom + prefix.join(eol) + eol), saved);
+                    assert.ok(saved.endsWith(suffix.join(eol)), saved);
+                    assert.equal(blanks(saved), blanks(text), saved);
+                    assert.equal(saved.replace(/\r\n/g, '').includes('\n'), eol === '\n');
+                    for (const comment of ['// user heading', '// keep first', '/* keep ruler */']) {
+                        assert.equal(saved.split(comment).length, 2, saved);
+                    }
+                    assert.ok(saved.includes(indent + '// user heading' + eol + eol + indent + '"editor.wordWrap": "on",'), saved);
+                    await reload();
+                    assert.deepEqual(await fs.readFile(output), first, 'same settings leave every byte unchanged');
+                }
+            });
+        }
+
         test('empty settings retain previously applied keys', async () => {
             await apply({'editor.fontSize':23});const before=await fs.readFile(output);await apply({});
             assert.deepEqual(await fs.readFile(output),before);
@@ -201,6 +299,20 @@ if (injected) {
             await fs.writeFile(input,'{"root":"invalid","settings":{}}');
             const uri=vscode.Uri.file(input);await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
             await until(()=>vscode.languages.getDiagnostics(uri).some(d=>/boolean|type/i.test(d.message)),'schema type diagnostic');
+        });
+        test('schema accepts extends arrays and diagnoses invalid elements', async () => {
+            const uri = vscode.Uri.file(input);
+            const show = async (text: string) => {
+                await fs.writeFile(input, text);
+                const document = await vscode.workspace.openTextDocument(uri);
+                await vscode.window.showTextDocument(document);
+                await until(() => document.getText() === text, 'extends schema input catches up');
+            };
+            await show('{"root":true,"extends":["./base.jsonc",false]}');
+            await until(() => vscode.languages.getDiagnostics(uri).some(d => /type|string/i.test(d.message)), 'extends item diagnosis');
+            await show('{"root":true,"extends":["./base.jsonc","https://example.com/editor.json",],}');
+            await until(() => !vscode.languages.getDiagnostics(uri).some(d => d.severity <= vscode.DiagnosticSeverity.Warning),
+                'extends list accepted by editor schema');
         });
         if (scenario === 'folder') {
             registerEditorAcceptance({

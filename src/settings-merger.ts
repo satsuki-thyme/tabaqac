@@ -1,17 +1,50 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, renameSync, statSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import * as vscode from 'vscode';
-import { ConfigError, displaySource, emptySettings, isLanguage, isObject, parseObject, Settings } from './config';
+import { ConfigError, displaySource, emptySettings, isObject, parseObject, Settings } from './config';
 import { exists, loadConfig, newTrace } from './config-loader';
 import { applySettings, ApplyError, equivalent, SettingsTarget } from './settings-apply';
 import { ReloadQueue } from './reload-queue';
 import { watchPlan } from './watch-plan';
 import { saveLanguageEdit } from './language-edit';
+import { editSettingValue } from './jsonc-edit';
 import { pathKey } from './path-identity';
 
 export const originalExtensionId = 'KalimahApps.tabaqa';
 export const hasOriginalExtension = (): boolean => vscode.extensions.getExtension(originalExtensionId) !== undefined;
+
+/** Patch a UTF-8 BOM file without changing an open editor's encoding. */
+async function saveBomEdit(file: string, before: string, after: string, pendingEdits: () => boolean): Promise<void> {
+    const resolved = await fs.realpath(file);
+    const original = await fs.stat(resolved);
+    const temporary = path.join(path.dirname(resolved), '.' + path.basename(resolved) + '.' + randomUUID() + '.tmp');
+    const handle = await fs.open(temporary, 'wx', original.mode);
+    try {
+        try { await handle.writeFile(after, 'utf8'); }
+        finally { await handle.close(); }
+        for (let retry = 0;; retry++) {
+            const current = statSync(resolved);
+            if (pendingEdits() || pathKey(resolved) !== pathKey(realpathSync(file)) || original.dev !== current.dev ||
+                    original.ino !== current.ino || !readFileSync(resolved).equals(Buffer.from(before))) {
+                throw new ConfigError(file, 'Output changed before saving the UTF-8 BOM file');
+            }
+            try {
+                renameSync(temporary, resolved);
+                break;
+            } catch (error) {
+                // VS Code can still have the file open while processing a preceding save on Windows.
+                const code = (error as NodeJS.ErrnoException).code;
+                if (process.platform !== 'win32' || retry >= 4 || (code !== 'EPERM' && code !== 'EBUSY')) { throw error; }
+                await new Promise(resolve => setTimeout(resolve, 50 * (retry + 1)));
+            }
+        }
+        if (!readFileSync(resolved).equals(Buffer.from(after))) {
+            throw new ConfigError(file, 'Saved UTF-8 BOM file could not be verified');
+        }
+    } finally { await fs.rm(temporary, {force:true}); }
+}
 
 export class SettingsMerger implements vscode.Disposable {
     finalSettings: Settings = emptySettings();
@@ -96,20 +129,25 @@ export class SettingsMerger implements vscode.Disposable {
             },
             update: async (key, value, expected) => {
                 const present = await exists(output);
-                const root = present ? parseObject(await fs.readFile(output, 'utf8'), output) : {};
-                const values = vscode.workspace.workspaceFile && isObject(root.settings) ? root.settings : root;
+                const raw = present ? await fs.readFile(output, 'utf8') : undefined;
+                const root = raw === undefined ? {} : parseObject(raw, output);
+                const workspaceFile = !!vscode.workspace.workspaceFile;
+                const values = workspaceFile ? (isObject(root.settings) ? root.settings : {}) : root;
                 if (!equivalent(values[key], expected)) { throw new ConfigError(output, 'Workspace value changed before update'); }
-                const compound = isLanguage(key) || isObject(value) || Array.isArray(value) || isObject(values[key]) || Array.isArray(values[key]);
-                if (!present || !compound) {
+                if (raw === undefined) {
                     await configuration().update(key, value, vscode.ConfigurationTarget.Workspace);
+                    return;
+                }
+                if (raw.startsWith('\uFEFF')) {
+                    await saveBomEdit(output, raw, editSettingValue(raw, key, value, workspaceFile), pendingEdits);
                     return;
                 }
                 const document = await vscode.workspace.openTextDocument(vscode.Uri.file(output));
                 const opened = parseObject(document.getText(), output);
-                const openedValues = vscode.workspace.workspaceFile && isObject(opened.settings) ? opened.settings : opened;
+                const openedValues = workspaceFile ? (isObject(opened.settings) ? opened.settings : {}) : opened;
                 if (!equivalent(openedValues[key], expected)) { throw new ConfigError(output, 'Workspace value changed while opening output'); }
-                await saveLanguageEdit(document, key, value, !!vscode.workspace.workspaceFile, async (before, after) => {
-                    // Guarded WorkspaceEdit for composite values; untouched comments survive.
+                await saveLanguageEdit(document, key, value, workspaceFile, async (before, after) => {
+                    // Send only the changed range to the editor.
                     let start = 0;
                     while (start < before.length && start < after.length && before[start] === after[start]) { start++; }
                     let end = before.length, nextEnd = after.length;
@@ -117,7 +155,7 @@ export class SettingsMerger implements vscode.Disposable {
                     const edit = new vscode.WorkspaceEdit();
                     edit.replace(document.uri, new vscode.Range(document.positionAt(start), document.positionAt(end)), after.slice(start, nextEnd));
                     return vscode.workspace.applyEdit(edit);
-                }, () => fs.readFile(output, 'utf8'));
+                }, () => fs.readFile(output, 'utf8'), document.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n');
             },
         };
     }

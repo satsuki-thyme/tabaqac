@@ -1,6 +1,6 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { ConfigError, emptySettings, fileNames, mergeSettings, parseConfig, parseSettings, Settings } from './config';
+import { ConfigError, displaySource, emptySettings, fileNames, mergeSettings, parseConfig, parseSettings, Settings } from './config';
 import { fetchSettings } from './https-loader';
 import { addPath, pathKey } from './path-identity';
 
@@ -78,27 +78,42 @@ export async function loadConfig(folder: string, output: string, trace = newTrac
             if (directory === start) { local = true; }
             const config = parseConfig(await read(selected), selected);
             trace.warnings.push(...config.warnings);
-            let current = config.settings;
-            if (config.extends !== undefined) {
+            // Register declared local paths before any reference can fail or wait on HTTPS.
+            const references = config.extends.map(source => {
                 try {
-                    const reference = resolveReference(config.extends, path.dirname(selected));
-                    trace.references.push(reference.value);
+                    const reference = resolveReference(source, path.dirname(selected));
+                    if (reference.kind === 'file') { addPath(trace.files, reference.value); }
+                    return { reference };
+                } catch (error) {
+                    const detail = error instanceof ConfigError ? error.message : `Invalid extends reference: ${displaySource(source)}`;
+                    return { error: new ConfigError(selected, detail) };
+                }
+            });
+            if (references.length) { options.onDependency?.(trace.files); }
+
+            let inherited = emptySettings();
+            for (const entry of references) {
+                if (entry.error) { throw entry.error; }
+                const reference = entry.reference;
+                trace.references.push(reference.value);
+                try {
+                    if (options.signal?.aborted) { throw new ConfigError(reference.value, 'Read cancelled'); }
                     let text: string;
                     if (reference.kind === 'url') {
                         text = await (options.remote ?? fetchSettings)(reference.value, options.signal);
                     } else {
-                        add(reference.value); // Keep missing/failed references watched for recovery.
                         const resolved = await canonical(reference.value);
                         add(resolved);
                         if (pathKey(resolved) === pathKey(await canonical(output))) { throw new ConfigError(reference.value, 'extends cannot refer to the output settings file'); }
                         text = await read(reference.value);
                     }
-                    current = mergeSettings(current, parseSettings(text, reference.value));
+                    inherited = mergeSettings(parseSettings(text, reference.value), inherited);
                 } catch (error) {
-                    throw new ConfigError(selected, error instanceof ConfigError ? error.message : 'Failed to load extends');
+                    const detail = error instanceof ConfigError ? error.message : `${displaySource(reference.value)}: Failed to load extends`;
+                    throw new ConfigError(selected, detail);
                 }
             }
-            settings = mergeSettings(settings, current);
+            settings = mergeSettings(settings, mergeSettings(config.settings, inherited));
             if (config.root) { break; }
         }
         const parent = path.dirname(directory);

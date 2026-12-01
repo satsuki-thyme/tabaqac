@@ -19,6 +19,29 @@ suite('Language block comment preservation',()=>{
         assert.ok(restored.includes('/*keep*/'));
         assertSettings(parseObject(restored,'out'),parseObject(before,'out'));
     });
+    test('checks BOM on disk while editing the decoded document', async () => {
+        const bom = '\uFEFF';
+        let text = '{}', disk = bom + text;
+        const doc = {isDirty: false, version: 1, getText: () => text, save: async () => {
+            disk = bom + text;
+            doc.isDirty = false;
+            return true;
+        }};
+        const apply = async (_before: string, after: string) => {
+            text = after;
+            doc.version++;
+            doc.isDirty = true;
+            return true;
+        };
+        await saveLanguageEdit(doc, 'value', [1], false, apply, async () => disk);
+        assert.equal(disk, bom + text);
+        const changed = async (before: string, after: string) => {
+            disk = before;
+            return apply(before, after);
+        };
+        await assert.rejects(saveLanguageEdit(doc, 'value', [2], false, changed, async () => disk), /changed on disk during edit/);
+        assert.ok(doc.isDirty);
+    });
     test('dirty documents are never edited or saved',async()=>{
         let calls=0;const doc={isDirty:true,version:1,getText:()=>'{}',save:async()=>{calls++;return true;}};
         await assert.rejects(saveLanguageEdit(doc,'[js]',{'editor.tabSize':2},false,async()=>{calls++;return true;}),/Unsaved edits/);

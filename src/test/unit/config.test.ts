@@ -26,6 +26,25 @@ suite('JSONC input contracts', () => {
         assert.equal(value.warnings.length,1);
         assertSettings(parseSettings('{"$schema":"old","editor.fontSize":14}', 'a'), { 'editor.fontSize':14 });
     });
+    test('extends accepts a string, an empty array and repeated references in order', () => {
+        assert.deepEqual(parseConfig('{"extends":"./base.jsonc"}', 'config').extends, ['./base.jsonc']);
+        assert.deepEqual(parseConfig('{"extends":[]}', 'config').extends, []);
+        assert.deepEqual(parseConfig('{"extends":["a.json","b.jsonc","a.json",]}', 'config').extends,
+            ['a.json', 'b.jsonc', 'a.json']);
+    });
+    test('duplicate wrapper extends identifies the second key, including an escaped spelling', () => {
+        const source = '\uFEFF{\r\n "extends": "one.json",\r\n "\\u0065xtends": "two.json",\r\n}';
+        assert.throws(() => parseConfig(source, 'tabaqac.jsonc'),
+            /tabaqac\.jsonc: Duplicate extends \(line 3, column 2\).*single extends array/);
+        assertSettings(parseSettings('{"extends":1,"extends":2}', 'reference'), {extends: 2});
+        assertSettings(parseConfig('{"settings":{"extends":1,"extends":2}}', 'config').settings, {extends: 2});
+    });
+    for (const invalid of [null, false, 42, {}, [], '', '  ']) {
+        test(`rejects invalid extends array element ${JSON.stringify(invalid)} with its index`, () => {
+            const input = JSON.stringify({extends: ['ok.json', invalid]});
+            assert.throws(() => parseConfig(input, 'config.jsonc'), /config\.jsonc: extends\[1\] must be a nonempty string/);
+        });
+    }
     test('shallow object/array replacement, false/null and language key merging', () => {
         const high = parseSettings('{"x":{"a":1},"list":[1],"off":false,"nil":null,"[js][ts]":{"a":0}}','a');
         const low = parseSettings('{"x":{"b":2},"list":[2],"off":true,"nil":1,"[js][ts]":{"a":1,"b":2}}','b');
@@ -102,6 +121,45 @@ suite('Discovery and inheritance', () => {
         const value = await loadConfig(root,path.join(root,'out.json'),newTrace(),{remote:async url => {assert.equal(url,'https://example.com/x.jsonc?v=1'); return '{/*c*/"日本":true,}';}});
         assertSettings(value.settings,{x:3,'日本':true});
         await assert.rejects(loadConfig(root,path.join(root,'out.json'),newTrace(),{remote:async ()=>'null'}));
+    });
+    test('mixed references apply in order, including repeated files, before direct and parent settings', async () => {
+        await write('.vscode/tabaqac.jsonc','{"root":true,"settings":{"excluded":true}}');
+        await write('parent/.vscode/tabaqac.jsonc','{"root":true,"extends":["./base.jsonc"],"settings":{"parent":true,"winner":"parent","direct":"parent","[js]":{"parent":1}}}');
+        await write('parent/.vscode/base.jsonc','{"parentReference":true,"[js]":{"parentReference":1}}');
+        const local = await write('parent/child/.vscode/one.jsonc','{/* local */"winner":"local","same":{"local":1},"list":[1],"[js]":{"local":1,"winner":"local"},}');
+        const last = await write('last.json','{"list":[2],"direct":"reference","[js]":{"winner":"last"}}');
+        const url = 'https://example.com/base.jsonc?rev=1';
+        const folder = path.join(root, 'parent', 'child');
+        await write('parent/child/.vscode/tabaqac.jsonc', JSON.stringify({
+            extends: ['./one.jsonc', url, './one.jsonc', last],
+            settings: {direct: 'direct', '[js]': {own: 1}},
+        }));
+        const loaded = await loadConfig(folder, path.join(folder,'out.json'), newTrace(), {remote: async source => {
+            assert.equal(source, url);
+            return '{"winner":"https","same":{"https":1},"remote":true,"[js]":{"remote":1,"winner":"https"},}';
+        }});
+        assertSettings(loaded.settings, {
+            parent: true, parentReference: true, remote: true, winner: 'local', same: {local: 1}, list: [2], direct: 'direct',
+            '[js]': {parent: 1, parentReference: 1, local: 1, remote: 1, winner: 'last', own: 1},
+        });
+        assert.deepEqual(loaded.trace.references, [local, url, local, last, path.join(root, 'parent/.vscode/base.jsonc')]);
+        assert.ok(loaded.trace.files.has(local) && loaded.trace.files.has(last));
+    });
+    test('tracks later local references when an earlier reference fails and reports the first failure', async () => {
+        const early = path.join(root, 'early.jsonc');
+        const later = path.join(root, 'later.json');
+        const url = 'https://example.com/bad.jsonc?token=secret';
+        await write('.vscode/tabaqac.jsonc', JSON.stringify({root: true, extends: [early, url, later]}));
+        const output = path.join(root, 'out.json');
+        const trace = newTrace();
+        await assert.rejects(loadConfig(root, output, trace), /tabaqac\.jsonc:.*early\.jsonc: Cannot read file/);
+        assert.ok(trace.files.has(early) && trace.files.has(later));
+        await write('early.jsonc', '{}');
+        await assert.rejects(loadConfig(root, output, newTrace(), {remote: async () => { throw new Error('secret'); }}),
+            /tabaqac\.jsonc: https:\/\/example\.com\/bad\.jsonc\?\[redacted\]: Failed to load extends/);
+        await assert.rejects(loadConfig(root, output, newTrace(), {remote: async () => '{}'}), /later\.json: Cannot read file/);
+        await write('later.json', '{"later":true}');
+        assertSettings((await loadConfig(root, output, newTrace(), {remote: async () => '{}'})).settings, {later: true});
     });
     test('backslashes resolve relative to declaring .vscode; absolute paths retained',()=>{
         assert.equal(resolveReference('..\\base.jsonc',path.join(root,'.vscode')).value,path.join(root,'base.jsonc'));

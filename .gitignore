@@ -8,3 +8,4 @@ coverage
 **/*.backup-*
 *.prepared
 test-results/
+AGENTS.md

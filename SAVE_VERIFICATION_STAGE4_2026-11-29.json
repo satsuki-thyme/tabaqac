@@ -1,0 +1,37 @@
+{
+    "date":  "2026-11-29",
+    "verified_at":  "2026-11-29T03:26:01.3478135+09:00",
+    "verification_scope":  "local independent file reads",
+    "dropbox_remote_verified":  false,
+    "evidence_manifest":  "test-results/stage4-2026-11-29/sha256.json",
+    "evidence_manifest_sha256":  "531a4efc9f548b9a067fb8fe5bf42a07ccfb36eee415346f00c4a5ffe4883b85",
+    "evidence_files_verified":  817,
+    "source_files_compared":  54,
+    "test_matrix":  "test-results/stage4-2026-11-29/summary.json",
+    "documents":  [
+                      {
+                          "path":  "STAGE4_TEST_RESULTS.md",
+                          "backup":  "STAGE4_TEST_RESULTS.backup-2026-11-29-01.md",
+                          "original_sha256":  "2c29eb5e5d86efd096028c8822c56656e17141d9679333ff479164c1cf34c54e",
+                          "backup_sha256":  "2c29eb5e5d86efd096028c8822c56656e17141d9679333ff479164c1cf34c54e",
+                          "saved_sha256":  "841be6f122ac94d36a1ec50c1251e05dee478ee56da44d8d65a944c2ef81b827",
+                          "size":  34541
+                      },
+                      {
+                          "path":  "MGMT.md",
+                          "backup":  "MGMT.backup-2026-11-29-01.md",
+                          "original_sha256":  "46a201380450983c497cf5aa6c39c985680d2c502f50e35998fd4193f1ec8075",
+                          "backup_sha256":  "46a201380450983c497cf5aa6c39c985680d2c502f50e35998fd4193f1ec8075",
+                          "saved_sha256":  "fc77bc27731a05078493dd9d0dba3bb703565f2838a9548a8749970a0e30764c",
+                          "size":  16348
+                      },
+                      {
+                          "path":  "STAGE4_ACCEPTANCE.md",
+                          "backup":  "STAGE4_ACCEPTANCE.backup-2026-11-29-01.md",
+                          "original_sha256":  "a946e0faa1c15832f705c32bf2427c732119d6e6d6bc8813219934d8b2338b65",
+                          "backup_sha256":  "a946e0faa1c15832f705c32bf2427c732119d6e6d6bc8813219934d8b2338b65",
+                          "saved_sha256":  "911278d8bba861a10856e954ea6b5687e9ec72c9b9c16e9baae53bf7f85e6b8c",
+                          "size":  14899
+                      }
+                  ]
+}

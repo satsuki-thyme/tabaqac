@@ -1,0 +1,291 @@
+{
+  "date": "2026-11-12",
+  "verified_at": "2026-11-12T02:07:47.505910+09:00",
+  "timezone": "Asia/Tokyo",
+  "project": "/www/studio/tabaqac",
+  "stage": "4 incomplete; isolated Windows execution environment unavailable",
+  "change_scope": "documentation and acceptance procedure only; no production, test code or dependency changes",
+  "previous_verification": {
+    "path": "SAVE_VERIFICATION_STAGE4_2026-11-11.json",
+    "unchanged_by_this_task": true,
+    "size": 14522,
+    "sha256": "d02e9e451426f315e9823f69b7f63bfff567a816be4252c5a319fbbaa5e36120"
+  },
+  "environment": {
+    "command_os": "Linux",
+    "architecture": "x86_64",
+    "kernel_release": "6.18.57",
+    "display_environment_variable": null,
+    "unix_socket_creation": {
+      "status": "failed",
+      "error_type": "PermissionError",
+      "errno": 1
+    },
+    "computer_use_target": "linux",
+    "connected_windows_desktop": false,
+    "windows_execution_capability_found": false,
+    "scope": "Capabilities available to this session; not an inventory of the user computer"
+  },
+  "current_run_tests": {
+    "compile": "not rerun; code unchanged",
+    "unit": "not rerun; previous evidence retained",
+    "windows_1.90.0": "not executed",
+    "windows_current_stable": "not executed; concrete current stable version unverified",
+    "real_host_intentional_failure": "not executed",
+    "manual_GUI_acceptance": "not executed",
+    "host_started_created": false,
+    "host_results_created": false,
+    "intentional_failure_marker_created": false,
+    "test_before_after_created": false,
+    "powershell_instructions_executed": false
+  },
+  "prior_evidence_retained": {
+    "unit_and_simulated_host": 114,
+    "direct_language_service_cases_per_version": 18,
+    "direct_language_service_versions": [
+      "5.3.11",
+      "6.0.0-next.4"
+    ],
+    "unit_intentional_failure": "passed in prior record; not rerun",
+    "vscode_1.90.0_and_1.145.3": "prior Linux launch attempts; suites not executed",
+    "warning": "These are previous results, not new test runs"
+  },
+  "T01_T34": {
+    "new_passes": 0,
+    "retained_U_only_passes": [
+      "T03",
+      "T06",
+      "T10",
+      "T12",
+      "T29"
+    ],
+    "incomplete_count": 29,
+    "status_table": "STAGE4_TEST_RESULTS.md",
+    "reason": "Required real host/manual/package evidence is still missing; not classified as test assertion failure"
+  },
+  "prior_17_files_hash_comparison": [
+    {
+      "path": ".vscodeignore",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "CHANGELOG.md",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "MGMT.md",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "README.md",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "STAGE4_ACCEPTANCE.md",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "STAGE4_TEST_RESULTS.md",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/https-loader.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/jsonc-edit.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/language-edit.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/settings-apply.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/settings-merger.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/test/run-test.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/test/suite/extension.test.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/test/suite/index.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/test/unit/host.test.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/test/unit/https.test.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    },
+    {
+      "path": "src/test/unit/jsonc-edit.test.ts",
+      "size_matches": true,
+      "content_hash_matches": true
+    }
+  ],
+  "document_validation": {
+    "date": "2026-11-12",
+    "timezone": "Asia/Tokyo",
+    "documents_validated": [
+      "MGMT.md",
+      "STAGE4_TEST_RESULTS.md",
+      "STAGE4_ACCEPTANCE.md"
+    ],
+    "T_rows": 34,
+    "prior_U_only_passes_retained": 5,
+    "incomplete_rows": 29,
+    "prior_execution_logs_unchanged": true,
+    "powershell_executed": false,
+    "windows_integration_executed": false,
+    "manual_GUI_checks_executed": false,
+    "production_or_test_code_changed": false,
+    "prepared": [
+      {
+        "name": "MGMT.md",
+        "size": 15981,
+        "sha256": "46a201380450983c497cf5aa6c39c985680d2c502f50e35998fd4193f1ec8075"
+      },
+      {
+        "name": "STAGE4_TEST_RESULTS.md",
+        "size": 24331,
+        "sha256": "2c29eb5e5d86efd096028c8822c56656e17141d9679333ff479164c1cf34c54e"
+      },
+      {
+        "name": "STAGE4_ACCEPTANCE.md",
+        "size": 14148,
+        "sha256": "a946e0faa1c15832f705c32bf2427c732119d6e6d6bc8813219934d8b2338b65"
+      }
+    ]
+  },
+  "updated_document_count": 3,
+  "renamed_original_backup_count": 3,
+  "save_method": "Original file renamed in same directory, identity/hash checked, new UTF-8 local file uploaded to original path",
+  "verification_method": "Fresh independent Dropbox GET after upload, raw-byte equality, size, SHA-256 and Dropbox Content Hash checked for each updated file and original backup",
+  "files": [
+    {
+      "kind": "updated",
+      "project_path": "MGMT.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMKPA",
+      "dropbox_path": "/www/studio/tabaqac/MGMT.md",
+      "size": 15981,
+      "sha256": "46a201380450983c497cf5aa6c39c985680d2c502f50e35998fd4193f1ec8075",
+      "dropbox_content_hash": "a06980b524b60fabf87b98e2ebffca1ef00343c59ddaba64f9234fa41d484172",
+      "bytes_equal": true,
+      "size_equal": true,
+      "content_hash_equal": true,
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "MGMT.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJiw",
+      "dropbox_path": "/www/studio/tabaqac/MGMT.backup-2026-11-12-01.md",
+      "size": 12938,
+      "sha256": "e44ebe8857f33f9c8b7879cde9c84430d5e32554e5d28ec086ae4f4005f79545",
+      "dropbox_content_hash": "e542f7e40bd7a49670fdb42009d685469a945a1cafe54a125dc8c71ee54261f0",
+      "bytes_equal": true,
+      "size_equal": true,
+      "content_hash_equal": true,
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "STAGE4_TEST_RESULTS.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMKPQ",
+      "dropbox_path": "/www/studio/tabaqac/STAGE4_TEST_RESULTS.md",
+      "size": 24331,
+      "sha256": "2c29eb5e5d86efd096028c8822c56656e17141d9679333ff479164c1cf34c54e",
+      "dropbox_content_hash": "662566793b016d2e1eba3fedf2997bedeac02e3f4f55e7a8948f18131ffa20bc",
+      "bytes_equal": true,
+      "size_equal": true,
+      "content_hash_equal": true,
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "STAGE4_TEST_RESULTS.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJjg",
+      "dropbox_path": "/www/studio/tabaqac/STAGE4_TEST_RESULTS.backup-2026-11-12-01.md",
+      "size": 20107,
+      "sha256": "0d6536beeea5b35a519236021723da9531b0b4b9db6cd20efa498b13eb855e17",
+      "dropbox_content_hash": "1a5804f761f594b0f87a6e9a82259ac1571d63c128ae0b882b6098545687b466",
+      "bytes_equal": true,
+      "size_equal": true,
+      "content_hash_equal": true,
+      "verified": true
+    },
+    {
+      "kind": "updated",
+      "project_path": "STAGE4_ACCEPTANCE.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMKTg",
+      "dropbox_path": "/www/studio/tabaqac/STAGE4_ACCEPTANCE.md",
+      "size": 14148,
+      "sha256": "a946e0faa1c15832f705c32bf2427c732119d6e6d6bc8813219934d8b2338b65",
+      "dropbox_content_hash": "292399d17c1621c738f632f1bd0fe9c4c900d81dae7608bc8a1d8c246ebc9936",
+      "bytes_equal": true,
+      "size_equal": true,
+      "content_hash_equal": true,
+      "verified": true
+    },
+    {
+      "kind": "backup",
+      "project_path": "STAGE4_ACCEPTANCE.md",
+      "dropbox_id": "id:pdXqx4wRBdMAAAAAAAMJjQ",
+      "dropbox_path": "/www/studio/tabaqac/STAGE4_ACCEPTANCE.backup-2026-11-12-01.md",
+      "size": 7850,
+      "sha256": "107afc2a0ffa858ebf753f8bc9524211b52f6fab8078992a9ee0c7999a3cc255",
+      "dropbox_content_hash": "7777171f1282e4f16af48182b963e3b9c3c0961b230eeef0a318986c89748cb5",
+      "bytes_equal": true,
+      "size_equal": true,
+      "content_hash_equal": true,
+      "verified": true
+    }
+  ],
+  "backup_exclusion": {
+    "type": "static inspection only; no VSIX built",
+    "typescript": "src/**/*.ts only and **/*.backup-* excluded",
+    "tests": "dist/test/unit/**/*.test.js only; changed documents are root Markdown files",
+    "vsix_ignore": [
+      "**/*.backup-*",
+      "MGMT.md",
+      "STAGE*_TEST_RESULTS.md",
+      "STAGE4_ACCEPTANCE.md",
+      "SAVE_VERIFICATION_*.json"
+    ]
+  },
+  "publisher": "satsuki-thyme",
+  "publisher_rights_verified": false,
+  "github_written": false,
+  "normal_environment_installed": false,
+  "published": false,
+  "vsix_created": false,
+  "recovery": "Preserve current updated document under a new unused name; only after the original path is empty, rename the corresponding backup to that original name. Do not overwrite or delete either file.",
+  "self_verification": "This manifest is independently read back after upload; its own hash/result is reported separately to avoid a self-referential hash."
+}
